@@ -1,0 +1,348 @@
+/* ============================================================================
+ * dsh-lifiui — 插件工坊（studio）样式
+ * 作用域：全部以 .lifi- 开头，不触碰宿主全局样式。
+ * 外壳颜色读取 DSH 的 --dsw-* 变量（带 fallback），在独立 HTML 中也能看。
+ * ========================================================================== */
+
+.lifi-app {
+  --lifi-shell-bg: var(--dsw-alias-bg-module-platform, #ffffff);
+  --lifi-shell-fill: var(--dsw-alias-bg-layer-1, #f6f7f9);
+  --lifi-shell-fg: var(--dsw-alias-label-primary, #111318);
+  --lifi-shell-fg2: var(--dsw-alias-label-secondary, #59616e);
+  --lifi-shell-fg3: var(--dsw-alias-label-tertiary, #8a93a2);
+  --lifi-shell-line: var(--dsw-alias-border-l3, #e2e6ec);
+  --lifi-shell-line-2: var(--dsw-alias-border-l2, #eef0f3);
+  --lifi-shell-brand: var(--dsw-alias-state-business-primary, #2563eb);
+  --lifi-shell-ok: #15803d;
+  --lifi-shell-danger: #c2261f;
+  --lifi-shell-radius: var(--dsw-radius-lg, 12px);
+  --lifi-shell-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lifi-shell-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  width: 100%;
+  max-width: 1040px;
+  container-type: inline-size;
+  padding: 4px 0 56px;
+  color: var(--lifi-shell-fg);
+  font-family: var(--lifi-shell-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.lifi-app *, .lifi-app *::before, .lifi-app *::after { box-sizing: border-box; }
+.lifi-app button, .lifi-app input, .lifi-app select { font-family: inherit; }
+
+/* ---------- header ---------- */
+.lifi-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.lifi-h1 { margin: 0 0 4px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: 0; color: var(--lifi-shell-fg); }
+.lifi-sub { margin: 0; font-size: 13px; line-height: 20px; color: var(--lifi-shell-fg2); max-width: 640px; }
+.lifi-ver { flex: none; font-family: var(--lifi-shell-mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--lifi-shell-line); color: var(--lifi-shell-fg2); white-space: nowrap; }
+
+/* ---------- tabs ---------- */
+.lifi-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--lifi-shell-line); margin-bottom: 16px; overflow-x: auto; }
+.lifi-tab { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 12px 9px; font-size: 13px; line-height: 20px; color: var(--lifi-shell-fg2); cursor: pointer; white-space: nowrap; border-radius: 6px 6px 0 0; }
+.lifi-tab:hover { color: var(--lifi-shell-fg); background: var(--lifi-shell-fill); }
+.lifi-tab[aria-selected='true'] { color: var(--lifi-shell-fg); font-weight: 600; border-bottom-color: var(--lifi-shell-brand); }
+.lifi-tab:focus-visible, .lifi-style-card:focus-visible, .lifi-btn:focus-visible, .lifi-chip:focus-visible, .lifi-code-tab:focus-visible, .lifi-seg-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--lifi-shell-bg), 0 0 0 4px var(--lifi-shell-brand); }
+
+/* ---------- styles tab layout ---------- */
+.lifi-styles-grid { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 780px) { .lifi-styles-grid { grid-template-columns: minmax(0, 1fr); } }
+.lifi-style-list { display: flex; flex-direction: column; gap: 8px; }
+.lifi-style-card { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 12px; border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); color: inherit; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.lifi-style-card:hover { background: var(--lifi-shell-fill); }
+.lifi-style-card[aria-pressed='true'] { border-color: var(--lifi-shell-brand); background: color-mix(in srgb, var(--lifi-shell-brand) 7%, var(--lifi-shell-bg)); box-shadow: 0 0 0 1px var(--lifi-shell-brand) inset; }
+.lifi-style-card .lifi-nm { display: flex; align-items: baseline; gap: 6px; font-size: 14px; font-weight: 600; line-height: 20px; }
+.lifi-style-card .lifi-en { font-size: 11px; font-weight: 500; color: var(--lifi-shell-fg3); letter-spacing: .02em; }
+.lifi-style-card .lifi-tg { font-size: 12px; line-height: 18px; color: var(--lifi-shell-fg2); }
+.lifi-style-card .lifi-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.lifi-mini-tag { font-size: 11px; line-height: 16px; padding: 1px 6px; border-radius: 4px; background: var(--lifi-shell-fill); border: 1px solid var(--lifi-shell-line-2); color: var(--lifi-shell-fg2); }
+.lifi-swatch { display: flex; gap: 4px; margin-top: 2px; }
+.lifi-swatch i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(128, 128, 128, .35); display: block; }
+
+.lifi-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lifi-stage { border: 1px solid var(--lifi-shell-line); border-radius: 14px; overflow: hidden; background: var(--lifi-shell-fill); }
+.lifi-stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--lifi-shell-fg2); background: var(--lifi-shell-bg); border-bottom: 1px solid var(--lifi-shell-line); }
+.lifi-stage-bar b { font-weight: 600; color: var(--lifi-shell-fg); }
+.lifi-stage-bar code { font-family: var(--lifi-shell-mono); font-size: 11px; }
+.lifi-desc { margin: 0; padding: 12px 14px 0; font-size: 12px; line-height: 19px; color: var(--lifi-shell-fg2); }
+.lifi-desc b { color: var(--lifi-shell-fg); font-weight: 600; }
+
+/* ---------- token root for preview & generated pages ---------- */
+.lifi {
+  font-family: var(--lifi-font-sans);
+  color: var(--lifi-text);
+  background-color: var(--lifi-bg);
+  background-image: var(--lifi-bg-image, none);
+  background-size: var(--lifi-bg-size, auto);
+}
+.lifi-preview { padding: 20px 20px 72px; position: relative; }
+
+/* ---------- showcase components (all token driven) ---------- */
+.lifi-s-frame { display: flex; flex-direction: column; gap: calc(16px * var(--lifi-density, 1)); }
+.lifi-s-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lifi-s-title { margin: 0 0 2px; font-family: var(--lifi-font-display); font-size: 19px; line-height: 26px; font-weight: var(--lifi-heading-weight); color: var(--lifi-text); letter-spacing: 0; }
+.lifi-s-lead { margin: 0; font-size: 13px; line-height: 20px; color: var(--lifi-text2); }
+.lifi-s-kicker { font-size: 11px; font-weight: 600; line-height: 16px; text-transform: var(--lifi-label-transform); letter-spacing: var(--lifi-label-tracking); color: var(--lifi-text3); }
+.lifi-s-card { background: var(--lifi-surface); border: var(--lifi-border-width) solid var(--lifi-border); border-radius: calc(var(--lifi-radius-lg) * var(--lifi-radius-scale, 1)); box-shadow: var(--lifi-shadow-md); backdrop-filter: var(--lifi-surface-blur); -webkit-backdrop-filter: var(--lifi-surface-blur); padding: calc(16px * var(--lifi-density, 1)); display: flex; flex-direction: column; gap: calc(14px * var(--lifi-density, 1)); }
+.lifi-s-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lifi-s-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lifi-s-row > .lifi-s-col { flex: 1 1 180px; }
+.lifi-s-label { font-size: 11px; font-weight: 600; line-height: 16px; text-transform: var(--lifi-label-transform); letter-spacing: var(--lifi-label-tracking); color: var(--lifi-text2); }
+.lifi-s-hint { font-size: 12px; line-height: 18px; color: var(--lifi-text3); }
+.lifi-s-input { width: 100%; height: var(--lifi-control-h); padding: 0 12px; font: inherit; font-size: 14px; color: var(--lifi-text); background: var(--lifi-surface2); border: var(--lifi-border-width) solid var(--lifi-border); border-radius: calc(var(--lifi-radius-md) * var(--lifi-radius-scale, 1)); outline: none; transition: border-color var(--lifi-motion-ms) var(--lifi-motion-ease), box-shadow var(--lifi-motion-ms) var(--lifi-motion-ease); }
+.lifi-s-input::placeholder { color: var(--lifi-text3); }
+.lifi-s-input:focus-visible { border-color: var(--lifi-accent); box-shadow: var(--lifi-focus-ring); }
+.lifi-s-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lifi-s-btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--lifi-control-h); padding: 0 16px; font: inherit; font-size: 13px; font-weight: 600; line-height: 1; text-transform: var(--lifi-label-transform); letter-spacing: var(--lifi-label-tracking); border-radius: calc(var(--lifi-radius-md) * var(--lifi-radius-scale, 1)); border: var(--lifi-border-width) solid var(--lifi-border-strong); background: var(--lifi-surface); color: var(--lifi-text); cursor: pointer; transition: transform var(--lifi-motion-ms) var(--lifi-motion-ease), background var(--lifi-motion-ms) var(--lifi-motion-ease), box-shadow var(--lifi-motion-ms) var(--lifi-motion-ease); }
+.lifi-s-btn:hover { background: var(--lifi-surface2); }
+.lifi-s-btn:active { transform: translateY(1px); }
+.lifi-s-btn:focus-visible { outline: none; box-shadow: var(--lifi-focus-ring); }
+.lifi-s-btn.is-primary { background: var(--lifi-accent); border-color: var(--lifi-accent); color: var(--lifi-on-accent); box-shadow: var(--lifi-shadow-sm); }
+.lifi-s-btn.is-primary:hover { background: color-mix(in srgb, var(--lifi-accent) 88%, #000); border-color: color-mix(in srgb, var(--lifi-accent) 88%, #000); }
+.lifi-s-btn.is-danger { color: var(--lifi-danger); border-color: color-mix(in srgb, var(--lifi-danger) 45%, var(--lifi-border)); background: var(--lifi-danger-bg); }
+.lifi-s-btn.is-quiet { border-color: transparent; background: transparent; color: var(--lifi-text2); }
+.lifi-s-btn.is-quiet:hover { background: var(--lifi-surface2); color: var(--lifi-text); }
+.lifi-s-btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+.lifi-s-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--lifi-on-accent) 35%, transparent); border-top-color: var(--lifi-on-accent); animation: lifi-spin .8s linear infinite; }
+@keyframes lifi-spin { to { transform: rotate(360deg); } }
+.lifi-s-switch { flex: none; width: 40px; height: 22px; padding: 2px; border: 0; border-radius: 999px; background: var(--lifi-border-strong); cursor: pointer; display: inline-flex; align-items: center; transition: background var(--lifi-motion-ms) var(--lifi-motion-ease); }
+.lifi-s-switch i { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--lifi-surface); transition: transform var(--lifi-motion-ms) var(--lifi-motion-ease); }
+.lifi-s-switch[aria-checked='true'] { background: var(--lifi-accent); }
+.lifi-s-switch[aria-checked='true'] i { transform: translateX(18px); }
+.lifi-s-switch:focus-visible { outline: none; box-shadow: var(--lifi-focus-ring); }
+.lifi-s-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: calc(var(--lifi-radius-md) * var(--lifi-radius-scale, 1)); background: var(--lifi-surface2); border: var(--lifi-border-width) solid var(--lifi-border); }
+.lifi-s-seg-item { white-space: nowrap; border: 0; background: transparent; color: var(--lifi-text2); font: inherit; font-size: 12px; font-weight: 600; line-height: 18px; padding: 5px 12px; border-radius: calc(var(--lifi-radius-sm) * var(--lifi-radius-scale, 1)); cursor: pointer; }
+.lifi-s-seg-item[aria-pressed='true'] { background: var(--lifi-surface); color: var(--lifi-text); box-shadow: var(--lifi-shadow-sm); }
+.lifi-s-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.lifi-s-badge { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 18px; padding: 2px 8px; border-radius: calc(var(--lifi-radius-sm) * var(--lifi-radius-scale, 1)); border: var(--lifi-border-width) solid transparent; }
+.lifi-s-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.lifi-s-badge.is-ok { background: var(--lifi-ok-bg); color: var(--lifi-ok); }
+.lifi-s-badge.is-warn { background: var(--lifi-warn-bg); color: var(--lifi-warn); }
+.lifi-s-badge.is-danger { background: var(--lifi-danger-bg); color: var(--lifi-danger); }
+.lifi-s-alert { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: calc(var(--lifi-radius-md) * var(--lifi-radius-scale, 1)); border: var(--lifi-border-width) solid color-mix(in srgb, var(--lifi-danger) 40%, var(--lifi-border)); background: var(--lifi-danger-bg); color: var(--lifi-text); font-size: 13px; line-height: 20px; }
+.lifi-s-alert b { display: block; color: var(--lifi-danger); font-size: 12px; line-height: 18px; margin-bottom: 2px; }
+.lifi-s-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 22px 16px; border: var(--lifi-border-width) dashed var(--lifi-border-strong); border-radius: calc(var(--lifi-radius-md) * var(--lifi-radius-scale, 1)); background: color-mix(in srgb, var(--lifi-surface2) 55%, transparent); }
+.lifi-s-empty-ico { width: 34px; height: 34px; border-radius: 10px; border: var(--lifi-border-width) solid var(--lifi-border); background: var(--lifi-surface); display: grid; place-items: center; color: var(--lifi-text3); font-size: 16px; }
+.lifi-s-empty b { font-size: 13px; font-weight: 600; color: var(--lifi-text); }
+.lifi-s-empty span { font-size: 12px; color: var(--lifi-text2); line-height: 18px; max-width: 300px; }
+.lifi-s-skel { display: flex; flex-direction: column; gap: 8px; }
+.lifi-s-skel i { display: block; height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--lifi-surface2) 25%, color-mix(in srgb, var(--lifi-border) 70%, var(--lifi-surface2)) 37%, var(--lifi-surface2) 63%); background-size: 400% 100%; animation: lifi-shimmer 1.4s ease infinite; }
+.lifi-s-skel i:nth-child(2) { width: 78%; }
+.lifi-s-skel i:nth-child(3) { width: 52%; }
+@keyframes lifi-shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+.lifi-s-confirm { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: calc(var(--lifi-radius-md) * var(--lifi-radius-scale, 1)); border: var(--lifi-border-width) solid color-mix(in srgb, var(--lifi-danger) 45%, var(--lifi-border)); background: var(--lifi-surface); box-shadow: var(--lifi-shadow-md); }
+.lifi-s-confirm b { display: block; font-size: 13px; color: var(--lifi-text); }
+.lifi-s-confirm span { font-size: 12px; color: var(--lifi-text2); }
+.lifi-s-toast { position: absolute; right: 22px; bottom: 22px; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: calc(var(--lifi-radius-md) * var(--lifi-radius-scale, 1)); background: var(--lifi-surface); color: var(--lifi-text); border: var(--lifi-border-width) solid var(--lifi-border); box-shadow: var(--lifi-shadow-lg); font-size: 12px; font-weight: 600; backdrop-filter: var(--lifi-surface-blur); -webkit-backdrop-filter: var(--lifi-surface-blur); }
+.lifi-s-toast::before { content: '✓'; color: var(--lifi-ok); font-weight: 700; }
+.lifi-s-tokens { display: flex; flex-wrap: wrap; gap: 8px; }
+.lifi-s-token { display: inline-flex; align-items: center; gap: 6px; font-family: var(--lifi-font-mono); font-size: 11px; color: var(--lifi-text2); }
+.lifi-s-token i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--lifi-border-strong); display: block; }
+
+/* ---------- configurator ---------- */
+.lifi-config { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 18px; padding: 14px; border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); }
+.lifi-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lifi-field > label, .lifi-field > span.lifi-fl { font-size: 12px; font-weight: 600; color: var(--lifi-shell-fg2); display: flex; justify-content: space-between; gap: 8px; }
+.lifi-field output { font-family: var(--lifi-shell-mono); font-weight: 500; color: var(--lifi-shell-fg3); }
+.lifi-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--lifi-shell-fill); border: 1px solid var(--lifi-shell-line); align-self: flex-start; }
+.lifi-seg-btn { border: 0; background: transparent; color: var(--lifi-shell-fg2); font: inherit; font-size: 12px; font-weight: 600; line-height: 18px; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+.lifi-seg-btn[aria-pressed='true'] { background: var(--lifi-shell-bg); color: var(--lifi-shell-fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.lifi-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lifi-chip { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--lifi-shell-bg); box-shadow: 0 0 0 1px var(--lifi-shell-line); cursor: pointer; padding: 0; }
+.lifi-chip[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--lifi-shell-brand); }
+.lifi-color { width: 34px; height: 26px; padding: 0; border: 1px solid var(--lifi-shell-line); border-radius: 6px; background: none; cursor: pointer; }
+.lifi-range { width: 100%; accent-color: var(--lifi-shell-brand); }
+.lifi-linkbtn { background: none; border: 0; padding: 0; color: var(--lifi-shell-brand); font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.lifi-linkbtn:hover { text-decoration: underline; }
+
+/* ---------- code box ---------- */
+.lifi-code { border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); overflow: hidden; }
+.lifi-code-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 10px; border-bottom: 1px solid var(--lifi-shell-line-2); background: var(--lifi-shell-fill); }
+.lifi-code-tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.lifi-code-tab { border: 0; background: transparent; color: var(--lifi-shell-fg2); font: inherit; font-size: 12px; font-weight: 600; line-height: 18px; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+.lifi-code-tab[aria-selected='true'] { background: var(--lifi-shell-bg); color: var(--lifi-shell-fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+.lifi-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font: inherit; font-size: 12px; font-weight: 600; border-radius: 8px; border: 1px solid var(--lifi-shell-line); background: var(--lifi-shell-bg); color: var(--lifi-shell-fg); cursor: pointer; white-space: nowrap; }
+.lifi-btn:hover { background: var(--lifi-shell-fill); }
+.lifi-btn.is-primary { background: var(--lifi-shell-brand); border-color: var(--lifi-shell-brand); color: #fff; }
+.lifi-btn.is-primary:hover { filter: brightness(.95); }
+.lifi-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.lifi-pre { margin: 0; padding: 12px; max-height: 260px; overflow: auto; font-family: var(--lifi-shell-mono); font-size: 11.5px; line-height: 17px; color: var(--lifi-shell-fg); white-space: pre; tab-size: 2; }
+
+/* ---------- rules tab ---------- */
+.lifi-rules { display: flex; flex-direction: column; gap: 14px; }
+.lifi-rule-sec { border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); padding: 14px 16px; }
+.lifi-rule-sec > h3 { margin: 0 0 2px; font-size: 14px; line-height: 22px; font-weight: 600; color: var(--lifi-shell-fg); }
+.lifi-rule-sec > p { margin: 0 0 10px; font-size: 12px; line-height: 18px; color: var(--lifi-shell-fg3); }
+.lifi-rule-item { padding: 10px 0 10px; border-top: 1px solid var(--lifi-shell-line-2); display: flex; flex-direction: column; gap: 4px; }
+.lifi-rule-item:first-of-type { border-top: 0; }
+.lifi-rule-item b { font-size: 13px; font-weight: 600; color: var(--lifi-shell-fg); }
+.lifi-rule-item .rule { font-size: 13px; line-height: 20px; color: var(--lifi-shell-fg); margin: 0; }
+.lifi-rule-item .do, .lifi-rule-item .dont { font-size: 12px; line-height: 19px; margin: 0; padding-left: 18px; position: relative; color: var(--lifi-shell-fg2); }
+.lifi-rule-item .do::before { content: '✓'; position: absolute; left: 2px; color: var(--lifi-shell-ok); font-weight: 700; }
+.lifi-rule-item .dont::before { content: '✗'; position: absolute; left: 2px; color: var(--lifi-shell-danger); font-weight: 700; }
+
+/* ---------- checklist tab ---------- */
+.lifi-check-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.lifi-progress { flex: 1 1 200px; height: 8px; border-radius: 999px; background: var(--lifi-shell-fill); border: 1px solid var(--lifi-shell-line); overflow: hidden; min-width: 120px; }
+.lifi-progress i { display: block; height: 100%; width: 0%; background: var(--lifi-shell-brand); transition: width .2s ease; }
+.lifi-check-groups { display: flex; flex-direction: column; gap: 12px; }
+.lifi-check-group { border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); padding: 12px 14px; }
+.lifi-check-group h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.lifi-check-item { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 13px; line-height: 20px; cursor: pointer; color: var(--lifi-shell-fg); }
+.lifi-check-item input { margin: 3px 0 0; width: 15px; height: 15px; accent-color: var(--lifi-shell-brand); flex: none; }
+.lifi-check-group .lifi-check-item input:checked + span { color: var(--lifi-shell-fg3); text-decoration: line-through; }
+.lifi-check-group .lifi-check-item:hover span { color: var(--lifi-shell-brand); }
+
+/* ---------- export tab ---------- */
+.lifi-export { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 780px) { .lifi-export { grid-template-columns: minmax(0, 1fr); } }
+.lifi-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); }
+.lifi-form input[type='text'], .lifi-form select { width: 100%; height: 34px; padding: 0 10px; font: inherit; font-size: 13px; color: var(--lifi-shell-fg); background: var(--lifi-shell-fill); border: 1px solid var(--lifi-shell-line); border-radius: 8px; outline: none; }
+.lifi-form input[type='text']:focus-visible, .lifi-form select:focus-visible { border-color: var(--lifi-shell-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lifi-shell-brand) 25%, transparent); }
+.lifi-form .lifi-check-item { padding: 0; }
+.lifi-files { border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); overflow: hidden; }
+.lifi-files-head { padding: 10px 12px; font-size: 12px; font-weight: 600; color: var(--lifi-shell-fg2); border-bottom: 1px solid var(--lifi-shell-line-2); background: var(--lifi-shell-fill); display: flex; justify-content: space-between; gap: 8px; }
+.lifi-files ul { list-style: none; margin: 0; padding: 6px 12px 10px; }
+.lifi-files li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-family: var(--lifi-shell-mono); font-size: 11.5px; line-height: 17px; color: var(--lifi-shell-fg); border-bottom: 1px dashed var(--lifi-shell-line-2); }
+.lifi-files li:last-child { border-bottom: 0; }
+.lifi-files li span.size { color: var(--lifi-shell-fg3); flex: none; }
+.lifi-msg { font-size: 12px; line-height: 18px; color: var(--lifi-shell-fg2); margin: 0; min-height: 18px; }
+.lifi-msg.is-ok { color: var(--lifi-shell-ok); }
+.lifi-msg.is-error { color: var(--lifi-shell-danger); }
+.lifi-foot { margin-top: 18px; font-size: 12px; line-height: 18px; color: var(--lifi-shell-fg3); }
+.lifi-foot code { font-family: var(--lifi-shell-mono); font-size: 11px; }
+
+/* container-driven responsiveness: DSH settings dialog is often narrower than the viewport */
+@container (max-width: 900px) {
+  .lifi-styles-grid { grid-template-columns: minmax(0, 1fr); }
+  .lifi-style-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .lifi-style-card { flex: 0 0 auto; min-width: 212px; max-width: 240px; }
+  .lifi-export { grid-template-columns: minmax(0, 1fr); }
+  .lifi-config { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .lifi-preview { padding: 16px 16px 68px; }
+  .lifi-desc { padding: 10px 12px 0; }
+}
+@container (max-width: 520px) {
+  .lifi-h1 { font-size: 18px; line-height: 26px; }
+  .lifi-stage-bar { flex-wrap: wrap; }
+  .lifi-s-title { font-size: 17px; line-height: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lifi-app *, .lifi-app *::before, .lifi-app *::after { transition: none !important; animation: none !important; }
+}
+/* ===== 我的预设（保存风格/主色/圆角/密度给 DSH 宿主工具沿用） ===== */
+.lifi-preset { padding: 12px 14px; border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); }
+.lifi-preset-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
+.lifi-preset-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 220px; }
+.lifi-preset-info b { font-size: 13px; color: var(--lifi-shell-fg); }
+.lifi-preset-sub { font-size: 12px; line-height: 18px; color: var(--lifi-shell-fg2); }
+.lifi-preset-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.lifi-preset .lifi-msg { margin: 0; }
+
+/* ===== v0.3.0：方案条 / 控件定制 / 创意工坊 / 裁剪弹窗 ===== */
+.lifi-ws-select { height: 28px; max-width: 220px; padding: 0 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--lifi-shell-fg); background: var(--lifi-shell-bg); border: 1px solid var(--lifi-shell-line); border-radius: 8px; outline: none; }
+.lifi-ws-select:focus-visible, .lifi-mini-select:focus-visible, .lifi-ctl-search:focus-visible { border-color: var(--lifi-shell-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lifi-shell-brand) 25%, transparent); }
+.lifi-mini-select { height: 28px; padding: 0 6px; font: inherit; font-size: 12px; color: var(--lifi-shell-fg); background: var(--lifi-shell-bg); border: 1px solid var(--lifi-shell-line); border-radius: 8px; outline: none; }
+.lifi-config-note { grid-column: 1 / -1; margin: 0; padding-top: 2px; }
+.lifi-field-wide { grid-column: 1 / -1; }
+.lifi-imgrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lifi-imgthumb { display: inline-block; width: 46px; height: 34px; border-radius: 8px; border: 1px solid var(--lifi-shell-line); background-color: var(--lifi-shell-fill); background-size: cover; background-position: center; background-repeat: no-repeat; flex: none; }
+.lifi-imgthumb.is-empty { display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: var(--lifi-shell-fg3); border-style: dashed; }
+
+/* 控件定制页 */
+.lifi-ctlpage { display: grid; grid-template-columns: 246px minmax(0, 1fr); gap: 16px; align-items: start; }
+.lifi-ctl-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lifi-ctl-search { width: 100%; height: 32px; padding: 0 10px; font: inherit; font-size: 12px; color: var(--lifi-shell-fg); background: var(--lifi-shell-bg); border: 1px solid var(--lifi-shell-line); border-radius: 8px; outline: none; }
+.lifi-ctl-groups { display: flex; flex-direction: column; gap: 6px; max-height: 560px; overflow: auto; padding-right: 2px; }
+.lifi-ctl-group { border: 1px solid var(--lifi-shell-line); border-radius: 10px; background: var(--lifi-shell-bg); overflow: hidden; }
+.lifi-ctl-group-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; font-size: 11.5px; font-weight: 600; color: var(--lifi-shell-fg2); background: var(--lifi-shell-fill); border-bottom: 1px solid var(--lifi-shell-line-2); }
+.lifi-ctl-group-head em { font-style: normal; font-family: var(--lifi-shell-mono); font-size: 11px; color: var(--lifi-shell-fg3); }
+.lifi-ctl-items { display: flex; flex-direction: column; padding: 4px; gap: 1px; }
+.lifi-ctl-pick { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--lifi-shell-fg); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.lifi-ctl-pick:hover { background: var(--lifi-shell-fill); }
+.lifi-ctl-pick.is-active { background: color-mix(in srgb, var(--lifi-shell-brand) 12%, transparent); color: var(--lifi-shell-brand); font-weight: 600; }
+.lifi-ctl-pick code { margin-left: auto; font-family: var(--lifi-shell-mono); font-size: 10.5px; color: var(--lifi-shell-fg3); }
+.lifi-ctl-pick.is-active code { color: inherit; opacity: .8; }
+.lifi-ctl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lifi-shell-brand); flex: none; }
+.lifi-ctl-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lifi-ctl-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); }
+.lifi-ctl-bar-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lifi-ctl-bar-title b { font-size: 14px; color: var(--lifi-shell-fg); }
+.lifi-ctl-bar-title span { font-size: 11.5px; line-height: 17px; color: var(--lifi-shell-fg2); word-break: break-word; }
+.lifi-ctl-bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lifi-ctl-stage { border: 1px solid var(--lifi-shell-line); border-radius: 14px; padding: 26px 22px; min-height: 150px; display: flex; align-items: center; justify-content: center; overflow: auto; background-color: var(--lifi-bg); background-image: var(--lifi-bg-image, none); background-size: var(--lifi-bg-size, auto); background-position: center; }
+.lifi-ctl-stage-inner { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; max-width: 100%; }
+.lifi-ctl-stage-inner .lifi-ctl { font-family: var(--lifi-font-sans); }
+.lifi-ctl-editor { border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.lifi-cf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 18px; }
+.lifi-cf-grid-image { padding-top: 8px; border-top: 1px dashed var(--lifi-shell-line); }
+.lifi-cf { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.lifi-cf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lifi-cf label { font-size: 12px; font-weight: 600; color: var(--lifi-shell-fg2); }
+.lifi-cf-right { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.lifi-cf output { font-family: var(--lifi-shell-mono); font-size: 11.5px; font-weight: 500; color: var(--lifi-shell-fg3); }
+.lifi-cf-auto { font-style: normal; font-size: 11px; color: var(--lifi-shell-fg3); }
+.lifi-cf-inline { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lifi-cf-inline label { min-width: 0; }
+.lifi-ctl-nomode { display: flex; flex-direction: column; gap: 8px; }
+.lifi-ctl-nomode b { font-size: 13px; }
+.lifi-ctl-nomode p { margin: 0; font-size: 12.5px; line-height: 19px; color: var(--lifi-shell-fg2); }
+.lifi-mode-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; line-height: 19px; color: var(--lifi-shell-fg2); }
+.lifi-mode-list b { margin-right: 6px; color: var(--lifi-shell-fg); }
+.lifi-ctl-nomode-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lifi-ctl-batch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--lifi-shell-line); }
+.lifi-ctl-batch .lifi-msg { flex: 1 1 200px; }
+
+/* 裁剪弹窗 */
+.lifi-crop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .55); }
+.lifi-crop[hidden] { display: none; }
+.lifi-crop-panel { width: 100%; max-width: 520px; max-height: 96vh; overflow: auto; background: var(--lifi-shell-bg, #fff); color: var(--lifi-shell-fg, #111318); border-radius: 14px; padding: 14px 16px 16px; box-shadow: 0 24px 60px -18px rgba(15, 23, 42, .5); display: flex; flex-direction: column; gap: 10px; font-family: var(--lifi-shell-sans, sans-serif); font-size: 13px; }
+.lifi-crop-head { display: flex; align-items: center; justify-content: space-between; }
+.lifi-crop-head b { font-size: 14px; }
+.lifi-crop-canvas { display: block; width: 100%; height: auto; aspect-ratio: 480 / 360; border-radius: 10px; background: #0f172a; touch-action: none; cursor: grab; }
+.lifi-crop-canvas:active { cursor: grabbing; }
+.lifi-crop-ctl { display: flex; flex-direction: column; gap: 8px; }
+.lifi-crop-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lifi-crop-row label, .lifi-crop-row > span { font-size: 12px; font-weight: 600; color: var(--lifi-shell-fg2, #59616e); }
+.lifi-crop-row .lifi-range { flex: 1 1 120px; min-width: 100px; }
+
+/* 创意工坊 */
+.lifi-ws { display: flex; flex-direction: column; gap: 12px; }
+.lifi-ws-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.lifi-ws-head h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--lifi-shell-fg); }
+.lifi-ws-head p { margin: 0; font-size: 12px; line-height: 18px; color: var(--lifi-shell-fg3); }
+.lifi-ws-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.lifi-ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 10px; }
+.lifi-ws-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--lifi-shell-line); border-radius: 12px; background: var(--lifi-shell-bg); min-width: 0; }
+.lifi-ws-card.is-editing { border-color: var(--lifi-shell-brand); box-shadow: 0 0 0 1px var(--lifi-shell-brand) inset; }
+.lifi-ws-card.is-gallery { background: var(--lifi-shell-fill); }
+.lifi-ws-card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lifi-ws-base { margin-left: auto; font-size: 11px; color: var(--lifi-shell-fg3); }
+.lifi-ws-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--lifi-shell-fill); border: 1px solid var(--lifi-shell-line-2); color: var(--lifi-shell-fg2); white-space: nowrap; }
+.lifi-ws-badge.is-default { background: var(--lifi-shell-fill); }
+.lifi-ws-badge.is-simple { background: color-mix(in srgb, var(--lifi-shell-brand) 12%, transparent); color: var(--lifi-shell-brand); border-color: transparent; }
+.lifi-ws-badge.is-full { background: #fef3c7; color: #92400e; border-color: transparent; }
+.lifi-ws-badge.is-active { background: #dcfce7; color: #166534; border-color: transparent; }
+.lifi-ws-badge.is-editing { background: var(--lifi-shell-brand); color: #fff; border-color: transparent; }
+.lifi-ws-badge.is-gallery { background: #ede9fe; color: #5b21b6; border-color: transparent; }
+.lifi-ws-name { width: 100%; height: 30px; padding: 0 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--lifi-shell-fg); background: var(--lifi-shell-fill); border: 1px solid var(--lifi-shell-line); border-radius: 8px; outline: none; }
+.lifi-ws-name:focus-visible { border-color: var(--lifi-shell-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lifi-shell-brand) 25%, transparent); }
+.lifi-ws-gname { font-size: 13px; color: var(--lifi-shell-fg); }
+.lifi-ws-meta { font-size: 11.5px; line-height: 17px; color: var(--lifi-shell-fg2); word-break: break-word; }
+.lifi-ws-card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.lifi-btn.is-danger { background: var(--lifi-shell-danger); border-color: var(--lifi-shell-danger); color: #fff; }
+
+@container (max-width: 900px) {
+  .lifi-ctlpage { grid-template-columns: minmax(0, 1fr); }
+  /* 宿主设置弹窗里内容区常只有 ~560px：目录改成一条横向滑动带，每组限高内部滚动，
+     这样舞台与调参面板不用滚过 500px 的目录才能看到。 */
+  .lifi-ctl-groups { flex-direction: row; max-height: none; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; align-items: flex-start; }
+  .lifi-ctl-group { flex: 0 0 auto; min-width: 176px; max-width: 200px; max-height: 188px; display: flex; flex-direction: column; }
+  .lifi-ctl-items { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+}
+@container (max-width: 520px) {
+  .lifi-ctl-stage { padding: 18px 12px; }
+  .lifi-cf-grid { grid-template-columns: minmax(0, 1fr); }
+  .lifi-ctl-group { min-width: 158px; max-height: 164px; }
+}
