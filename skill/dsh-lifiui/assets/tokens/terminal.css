@@ -1,0 +1,88 @@
+/* dsh-lifiui · terminal (终端极客 / Terminal) · each color contrast-checked */
+.lifi[data-style="terminal"][data-theme="light"] {
+  --lifi-font-sans: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --lifi-font-display: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --lifi-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --lifi-radius-sm: 0px;
+  --lifi-radius-md: 2px;
+  --lifi-radius-lg: 2px;
+  --lifi-radius-xl: 4px;
+  --lifi-control-h: 36px;
+  --lifi-heading-weight: 700;
+  --lifi-border-width: 1px;
+  --lifi-label-transform: uppercase;
+  --lifi-label-tracking: .06em;
+  --lifi-motion-ms: 90ms;
+  --lifi-motion-ease: steps(2, end);
+  --lifi-bg: #eef5ef;
+  --lifi-bg-image: repeating-linear-gradient(0deg, rgba(15,118,110,.07) 0 1px, transparent 1px 3px);
+  --lifi-bg-size: auto;
+  --lifi-surface: #f8fcf8;
+  --lifi-surface2: #e3efe7;
+  --lifi-border: #b7d3c4;
+  --lifi-border-strong: #0f766e;
+  --lifi-text: #0f2a22;
+  --lifi-text2: #2f5a4a;
+  --lifi-text3: #56816f;
+  --lifi-accent: #0f766e;
+  --lifi-accent2: #b45309;
+  --lifi-on-accent: #f0fff8;
+  --lifi-ok: #0f766e;
+  --lifi-ok-bg: rgba(15,118,110,.1);
+  --lifi-warn: #b45309;
+  --lifi-warn-bg: rgba(180,83,9,.12);
+  --lifi-danger: #be123c;
+  --lifi-danger-bg: rgba(190,18,60,.1);
+  --lifi-shadow-sm: 0 0 0 1px rgba(15,118,110,.22);
+  --lifi-shadow-md: 0 0 0 1px rgba(15,118,110,.28), 0 0 18px -6px rgba(15,118,110,.35);
+  --lifi-shadow-lg: 0 0 0 1px rgba(15,118,110,.35), 0 0 36px -8px rgba(15,118,110,.45);
+  --lifi-surface-blur: none;
+  --lifi-focus-ring: 0 0 0 2px #f8fcf8, 0 0 0 4px #0f766e;
+}
+.lifi[data-style="terminal"][data-theme="dark"] {
+  --lifi-font-sans: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --lifi-font-display: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --lifi-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --lifi-radius-sm: 0px;
+  --lifi-radius-md: 2px;
+  --lifi-radius-lg: 2px;
+  --lifi-radius-xl: 4px;
+  --lifi-control-h: 36px;
+  --lifi-heading-weight: 700;
+  --lifi-border-width: 1px;
+  --lifi-label-transform: uppercase;
+  --lifi-label-tracking: .06em;
+  --lifi-motion-ms: 90ms;
+  --lifi-motion-ease: steps(2, end);
+  --lifi-bg: #060a08;
+  --lifi-bg-image: repeating-linear-gradient(0deg, rgba(52,211,153,.05) 0 1px, transparent 1px 3px);
+  --lifi-bg-size: auto;
+  --lifi-surface: #0a110e;
+  --lifi-surface2: #0e1814;
+  --lifi-border: #1d3a2e;
+  --lifi-border-strong: #2f6b53;
+  --lifi-text: #d7ffe9;
+  --lifi-text2: #8fd0b0;
+  --lifi-text3: #5c9a80;
+  --lifi-accent: #34d399;
+  --lifi-accent2: #fbbf24;
+  --lifi-on-accent: #03130c;
+  --lifi-ok: #34d399;
+  --lifi-ok-bg: rgba(52,211,153,.12);
+  --lifi-warn: #fbbf24;
+  --lifi-warn-bg: rgba(251,191,36,.12);
+  --lifi-danger: #fb7185;
+  --lifi-danger-bg: rgba(251,113,133,.14);
+  --lifi-shadow-sm: 0 0 0 1px rgba(52,211,153,.18);
+  --lifi-shadow-md: 0 0 0 1px rgba(52,211,153,.22), 0 0 22px -6px rgba(52,211,153,.35);
+  --lifi-shadow-lg: 0 0 0 1px rgba(52,211,153,.28), 0 0 44px -10px rgba(52,211,153,.45);
+  --lifi-surface-blur: none;
+  --lifi-focus-ring: 0 0 0 2px #0a110e, 0 0 0 4px #34d399;
+}
+
+/*
+用法：
+  1) 页面根元素加 class="lifi" data-style="terminal" data-theme="light|dark"
+  2) 组件颜色/圆角/动效只用 var(--lifi-*)
+  3) 可实时换肤的入口变量：--lifi-accent / --lifi-on-accent / --lifi-radius-scale / --lifi-density
+*/

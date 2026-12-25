@@ -1,0 +1,88 @@
+/* dsh-lifiui · glass (玻璃拟态 / Glass) · each color contrast-checked */
+.lifi[data-style="glass"][data-theme="light"] {
+  --lifi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --lifi-font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --lifi-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --lifi-radius-sm: 12px;
+  --lifi-radius-md: 16px;
+  --lifi-radius-lg: 20px;
+  --lifi-radius-xl: 26px;
+  --lifi-control-h: 38px;
+  --lifi-heading-weight: 650;
+  --lifi-border-width: 1px;
+  --lifi-label-transform: none;
+  --lifi-label-tracking: 0em;
+  --lifi-motion-ms: 200ms;
+  --lifi-motion-ease: cubic-bezier(.2,.7,.2,1);
+  --lifi-bg: #e8f0ff;
+  --lifi-bg-image: radial-gradient(120% 90% at 10% 0%, #cfe0ff 0%, transparent 55%), radial-gradient(100% 80% at 95% 10%, #ffd9f7 0%, transparent 50%), radial-gradient(120% 100% at 50% 100%, #ccfff1 0%, transparent 55%);
+  --lifi-bg-size: auto;
+  --lifi-surface: rgba(255,255,255,.58);
+  --lifi-surface2: rgba(255,255,255,.4);
+  --lifi-border: rgba(255,255,255,.8);
+  --lifi-border-strong: rgba(100,116,139,.5);
+  --lifi-text: #0b1730;
+  --lifi-text2: #3a4a66;
+  --lifi-text3: #62738f;
+  --lifi-accent: #0369a1;
+  --lifi-accent2: #7c3aed;
+  --lifi-on-accent: #ffffff;
+  --lifi-ok: #0f766e;
+  --lifi-ok-bg: rgba(16,185,129,.18);
+  --lifi-warn: #b45309;
+  --lifi-warn-bg: rgba(245,158,11,.22);
+  --lifi-danger: #dc2626;
+  --lifi-danger-bg: rgba(239,68,68,.16);
+  --lifi-shadow-sm: inset 0 1px 0 rgba(255,255,255,.7);
+  --lifi-shadow-md: 0 12px 32px -12px rgba(30,64,175,.3);
+  --lifi-shadow-lg: 0 28px 64px -20px rgba(30,64,175,.38);
+  --lifi-surface-blur: blur(18px) saturate(1.35);
+  --lifi-focus-ring: 0 0 0 3px rgba(3,105,161,.4);
+}
+.lifi[data-style="glass"][data-theme="dark"] {
+  --lifi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --lifi-font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --lifi-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Courier New", monospace;
+  --lifi-radius-sm: 12px;
+  --lifi-radius-md: 16px;
+  --lifi-radius-lg: 20px;
+  --lifi-radius-xl: 26px;
+  --lifi-control-h: 38px;
+  --lifi-heading-weight: 650;
+  --lifi-border-width: 1px;
+  --lifi-label-transform: none;
+  --lifi-label-tracking: 0em;
+  --lifi-motion-ms: 200ms;
+  --lifi-motion-ease: cubic-bezier(.2,.7,.2,1);
+  --lifi-bg: #0a1124;
+  --lifi-bg-image: radial-gradient(120% 90% at 10% 0%, #1e3a8a 0%, transparent 55%), radial-gradient(100% 80% at 95% 10%, #6d28d9 0%, transparent 50%), radial-gradient(120% 100% at 50% 100%, #0f766e 0%, transparent 55%);
+  --lifi-bg-size: auto;
+  --lifi-surface: rgba(17,26,52,.55);
+  --lifi-surface2: rgba(255,255,255,.06);
+  --lifi-border: rgba(255,255,255,.18);
+  --lifi-border-strong: rgba(255,255,255,.34);
+  --lifi-text: #eef2ff;
+  --lifi-text2: #b9c5e4;
+  --lifi-text3: #8a98bd;
+  --lifi-accent: #38bdf8;
+  --lifi-accent2: #a78bfa;
+  --lifi-on-accent: #06121f;
+  --lifi-ok: #34d399;
+  --lifi-ok-bg: rgba(52,211,153,.16);
+  --lifi-warn: #fbbf24;
+  --lifi-warn-bg: rgba(251,191,36,.16);
+  --lifi-danger: #fb7185;
+  --lifi-danger-bg: rgba(251,113,133,.18);
+  --lifi-shadow-sm: inset 0 1px 0 rgba(255,255,255,.14);
+  --lifi-shadow-md: 0 12px 36px -12px rgba(0,0,0,.6);
+  --lifi-shadow-lg: 0 30px 70px -20px rgba(0,0,0,.7);
+  --lifi-surface-blur: blur(18px) saturate(1.35);
+  --lifi-focus-ring: 0 0 0 3px rgba(56,189,248,.5);
+}
+
+/*
+用法：
+  1) 页面根元素加 class="lifi" data-style="glass" data-theme="light|dark"
+  2) 组件颜色/圆角/动效只用 var(--lifi-*)
+  3) 可实时换肤的入口变量：--lifi-accent / --lifi-on-accent / --lifi-radius-scale / --lifi-density
+*/
