@@ -1,0 +1,76 @@
+{
+  "name": "dsh-lifiui",
+  "version": "0.4.0",
+  "description": "LiFi UI（dsh-lifiui）— 面向用 AI 开发 DeepSeek Harness 插件的开发者：5 套主题 + 80 个控件级自定义（插件默认 / 简单自定义 / 完全自定义 / 创意工坊），开放样式接口让其它插件自动同步用户方案；含 Agent Skill、宿主工具与脚手架导出。",
+  "type": "module",
+  "main": "./index.js",
+  "icon": "./icon.png",
+  "exports": {
+    ".": {
+      "default": "./index.js"
+    },
+    "./client": {
+      "default": "./client.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./icon": "./icon.png"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.png",
+    "locale",
+    "skill",
+    "templates",
+    "scripts",
+    "src",
+    "test",
+    "assets",
+    "screenshots.json",
+    "contrib",
+    "LICENSE",
+    "README.md",
+    "DESIGN.md",
+    "CHANGELOG.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LiueCreater/dsh-lifiui.git"
+  },
+  "homepage": "https://github.com/LiueCreater/dsh-lifiui#readme",
+  "bugs": {
+    "url": "https://github.com/LiueCreater/dsh-lifiui/issues"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/unit.test.mjs",
+    "check": "node scripts/validate.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "ui-kit",
+    "design-system",
+    "themes",
+    "ui-components",
+    "skill",
+    "scaffold",
+    "lifiui"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

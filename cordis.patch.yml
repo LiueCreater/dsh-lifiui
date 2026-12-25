@@ -1,0 +1,5 @@
+# dsh-lifiui — bundle patch layer
+# id 与 name 都是包名：客户端半（dsh.client）只会挂在「name 恰为裸包名」的那一行上。
+- insert:
+    - id: dsh-lifiui
+      name: dsh-lifiui
