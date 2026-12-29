@@ -372,3 +372,25 @@ description:
 
 - 更名不保留旧名兼容层：v0.3.0 的 `.dpcskin.json` 皮肤文件不能直接导入 v0.4.0（需改扩展名并接受 `kind` 变化，浏览器端不校验 kind 外的扩展名）；`$DSH_HOME/dsh-plugin-craft/` 不会被自动迁移。
 - awesome-dsh-plugin 的仓库年龄门槛（≥1 天）与 fork 同步（fork main 落后上游 main 约一个月）需在提交 PR 前由作者完成（Sync fork）。
+
+## 14. v0.5.0：像素风 + 全控件主题适配 + 控件专属选项
+
+### 14.1 背景与目标
+用户方向是「用 AI 做插件的开发者」：插件以提示词 / Skill / 宿主工具规范 AI 写出的 UI 与交互。v0.5.0 解决三个缺口：① 主题只有 5 套，缺游戏化/街机气质的第 6 套；② 80 个控件只在基础皮肤里有一套长相，切主题只换颜色，不像「极简的按钮 / 复古的按钮 / 终端的按钮」；③ 完全自定义对复杂控件只能调圆角/颜色/透明度，缺少控件级专属旋钮（如热力图纯色点阵改图片点阵）。
+
+### 14.2 设计决策
+1. **像素风主题 `pixel`**（`lib/kits.js`）：FONT_PIXEL 等宽像素栈；RADIUS_PRESETS.pixel 全 0；默认深色 `#0d0b1e` 底 + `#ffd23f` 黄 + `#4fe3ff` 青，浅色「掌机 LCD」`#eef7e8` 底 + `#2e7d32` 绿；borderWidth 2px、controlH 38、headingWeight 800、标签大写加宽、动效 `steps(2,end)` 90ms、1px 网格底。主色 `onAccent` 用深墨 `#1a1400` 保证黄底可读。
+2. **主题 × 控件适配层**（`src/theme-adapters.js`）：每主题一条「全 80 控件打底」blanket + 若干具体控件规则（每主题 20+ 条），组合成 `CRAFT_THEME_CTRL_CSS[styleId]`。不用 `!important`、无 `@keyframes/@media`，保证被后续用户覆盖层压过。插入顺序：基础皮肤 → 适配层 → 用户控件覆盖；运行时 / 脚手架 / 工坊舞台 / 预览小样(`.lifi-s-*`) 四处统一接入 `craftThemeControlsCss(styleId, scope)`。6 主题 × 80 控件 480 组合全覆盖（validate 校验）。
+3. **控件专属选项**（`src/skin-core.js`）：注册表 `CRAFT_CTL_EXTRAS` 28 控件 66 项，类型 `select/range/color/image/bool`，支持 `when` 条件字段（如 `patternImage` 仅 `pattern='image'` 生效）；图片项复用裁剪弹窗（patternImage 1:1 cover）；导入/归一化白名单校验防脏数据。仅在 `full` 模式放行，`apply-all` 只复制通用键不串控。
+4. **工坊编辑器分级**：完全自定义按 5 区排列，符合「先尺寸 → 再本控件特色 → 再颜色透明 → 再阴影 → 再图片背景」的操作逻辑；控件目录左下角给有专属选项的控件加「专N」徽标，控件舞台 flags 显示「专属选项 N 项」。
+5. **精选方案**：`g-arcade` 改用 `baseStyleId: pixel`，新增 `g-lcd`「掌机 LCD」（pixel light + 热力图图片点阵 + 方形开关/表格斑马纹/硬阴影），创意工坊共 8 套。
+
+### 14.3 验证记录（v0.5.0）
+- `node scripts/build.mjs`：生成 0.5.0 全部产物（6 套 templates、control-catalog 含专属选项表、SKILL references 更新）。
+- `node scripts/validate.mjs`：6 主题 × 80 控件适配覆盖 / 预览适配 / scoping / 专属选项注册表 / heatmap 选项 / 文档标记 `borderColor` `patternImage` `pixel` 全部通过。
+- `node --test test/unit.test.mjs`：24/24（新增适配层与专属选项两个用例组）。
+- `test/e2e_studio.py` / `test/e2e_dsh_host.py`：PASS（见 CHANGELOG 0.5.0）。
+
+### 14.4 已知限制（v0.5.0）
+- 适配层为「观感化」CSS，各主题差异靠边框/投影/圆角/伪元素/背景细节实现，不改变 DOM 结构；个别控件（如 gauge）在像素风下更接近「方块进度」而非全新绘制。
+- 专属选项只在完全自定义生效；简单自定义仍只管圆角/边框/字号倍率。
