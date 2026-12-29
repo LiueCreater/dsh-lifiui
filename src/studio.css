@@ -293,6 +293,21 @@
 .lifi-ctl-nomode-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .lifi-ctl-batch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--lifi-shell-line); }
 .lifi-ctl-batch .lifi-msg { flex: 1 1 200px; }
+.lifi-ctl-xn { font-style: normal; font-family: var(--lifi-shell-mono); font-size: 9.5px; line-height: 14px; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--lifi-shell-brand) 12%, transparent); color: var(--lifi-shell-brand); flex: none; }
+.lifi-ctl-pick.is-active .lifi-ctl-xn { background: color-mix(in srgb, var(--lifi-shell-brand) 18%, transparent); }
+.lifi-cf-sec { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border: 1px solid var(--lifi-shell-line); border-radius: 10px; background: var(--lifi-shell-fill); }
+.lifi-cf-sec-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.lifi-cf-sec-head b { font-size: 13px; color: var(--lifi-shell-fg); }
+.lifi-cf-sec-head span { font-size: 11.5px; color: var(--lifi-shell-fg3); }
+.lifi-cf-sec-badge { font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 16px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--lifi-shell-brand) 12%, transparent); color: var(--lifi-shell-brand); }
+.lifi-cf-sec .lifi-cf label { font-size: 12px; }
+.lifi-cf-select { width: 100%; height: 30px; }
+.lifi-cf-hint { font-style: normal; font-size: 11px; line-height: 16px; color: var(--lifi-shell-fg3); }
+.lifi-cf-extra { padding: 8px 10px 10px; border: 1px solid var(--lifi-shell-line-2, var(--lifi-shell-line)); border-radius: 8px; background: var(--lifi-shell-bg); }
+.lifi-cf-inline.lifi-cf-extra { padding: 6px 10px; }
+.lifi-cf-shadow { min-width: 0; }
+.lifi-mode-tip { margin: 0; padding: 8px 10px; border: 1px dashed var(--lifi-shell-line); border-radius: 8px; background: var(--lifi-shell-fill); }
+.lifi-cf-inline-msg { margin: 0; align-self: center; }
 
 /* 裁剪弹窗 */
 .lifi-crop { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .55); }

@@ -280,7 +280,7 @@ function mountStudio(root, options) {
     '  <div class="lifi-head">',
     '    <div>',
     '      <h1 class="lifi-h1">LiFi UI 插件工坊 <span style="font-weight:500;color:var(--lifi-shell-fg3);font-size:13px">dsh-lifiui</span></h1>',
-    '      <p class="lifi-sub">给用 AI 做 DeepSeek Harness 插件的开发者：5 套主题 + ' + ctlList.length + ' 个控件的样式定制，四种模式（插件默认 / 简单自定义 / 完全自定义 / 创意工坊）。保存方案后，DSH 里做插件会按你的方案走；声明了样式接口的插件会自动同步新样式。</p>',
+    '      <p class="lifi-sub">给用 AI 做 DeepSeek Harness 插件的开发者：6 套主题（现代 / 复古 / 极简 / 玻璃 / 终端 / 像素）+ ' + ctlList.length + ' 个控件的样式定制（每个控件都适配全部主题），四种模式（插件默认 / 简单自定义 / 完全自定义 / 创意工坊）。保存方案后，DSH 里做插件会按你的方案走；声明了样式接口的插件会自动同步新样式。</p>',
     '    </div>',
     '    <span class="lifi-ver">v' + esc(DATA.version) + '</span>',
     '  </div>',
@@ -690,7 +690,7 @@ function mountStudio(root, options) {
     } else if (state.mode === 'simple') {
       html.push('<p class="lifi-msg lifi-config-note">简单自定义：方案级可调边框倍率 / 字体等比；每个控件的圆角 / 边框厚度 / 字体等比请到「控件定制」页签调整。切到「完全自定义」可再调字号、颜色、透明度、背景图与图片。</p>')
     } else {
-      html.push('<p class="lifi-msg lifi-config-note">完全自定义：方案级可调页面底色 / 卡片底色 / 正文色 / 页面背景图；每个控件的字号、文字色 / 底色 / 主色、透明度、背景图与图片在「控件定制」页签调整。</p>')
+      html.push('<p class="lifi-msg lifi-config-note">完全自定义：方案级可调页面底色 / 卡片底色 / 正文色 / 页面背景图；每个控件的专属样式、字号、文字 / 主色 / 边框 / 底色、透明度、阴影、背景图与图片在「控件定制」页签调整。</p>')
     }
     configEl.innerHTML = html.join('\n')
   }
@@ -879,8 +879,10 @@ function mountStudio(root, options) {
       return '<div class="lifi-ctl-group">' +
         '<div class="lifi-ctl-group-head"><span>' + esc(g.name) + ' · ' + esc(g.en) + '</span><em>' + list.length + '</em></div>' +
         '<div class="lifi-ctl-items">' + list.map(function (c) {
+          var exN = extraDefsOf(c.id).length
           return '<button class="lifi-ctl-pick' + (c.id === state.ctlSelected ? ' is-active' : '') + '" type="button" data-ctl-pick="' + esc(c.id) + '" title="' + esc(c.desc) + '">' +
             '<span>' + esc(c.name) + '</span><code>' + esc(c.id) + '</code>' +
+            (exN ? '<em class="lifi-ctl-xn" title="完全自定义里有 ' + exN + ' 项专属选项">专' + exN + '</em>' : '') +
             (state.controls[c.id] ? '<i class="lifi-ctl-dot" aria-label="已覆盖"></i>' : '') +
             '</button>'
         }).join('') + '</div></div>'
@@ -933,6 +935,8 @@ function mountStudio(root, options) {
     var scheme = currentScheme()
     ctlPreviewEl.textContent = craftScopeCss(CRAFT_CONTROLS_BASE_CSS, '#lifi-ctl-stage') + '\n' +
       craftSchemeThemeVarsCss(scheme, kitList, '#lifi-ctl-stage') + '\n' +
+      '/* theme adapter: ' + state.styleId + ' */\n' +
+      craftThemeControlsCss(state.styleId, '#lifi-ctl-stage') + '\n' +
       craftControlOverrideCss(scheme, ctlList, '#lifi-ctl-stage')
   }
 
@@ -956,6 +960,8 @@ function mountStudio(root, options) {
     if (ctrl.framed) flags.push('有框')
     if (ctrl.imageCapable) flags.push('可换图片')
     if (ctrl.framed && ctrl.allowBgImage === false) flags.push('不可设背景图')
+    var exCount = extraDefsOf(ctrl.id).length
+    if (exCount) flags.push('专属选项 ' + exCount + ' 项')
     ctlSubEl.textContent = ctrl.en + ' · lifi-ctl-' + ctrl.id + ' · 目标：' + ctrl.usage + (flags.length ? ' · ' + flags.join(' / ') : '')
     ctlThemeBtns.forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-ctl-theme') === (state.ctlTheme || 'light') ? 'true' : 'false')
@@ -980,6 +986,7 @@ function mountStudio(root, options) {
     if (field === 'bgColor') fallback = kitOf(state.styleId)[state.ctlTheme].surface || '#ffffff'
     if (field === 'textColor') fallback = kitOf(state.styleId)[state.ctlTheme].text || '#111111'
     if (field === 'accentColor') fallback = state.accent || kitOf(state.styleId)[state.ctlTheme].accent || '#2563eb'
+    if (field === 'borderColor') fallback = kitOf(state.styleId)[state.ctlTheme].borderStrong || kitOf(state.styleId)[state.ctlTheme].border || '#cccccc'
     return '<div class="lifi-cf lifi-cf-inline"><label>' + esc(label) + '</label>' +
       '<input class="lifi-color" type="color" data-ctl-color="' + field + '" value="' + esc(has ? ov[field] : fallback) + '" aria-label="' + esc(label) + '">' +
       '<output>' + esc(has ? ov[field] : '自动') + '</output>' +
@@ -997,6 +1004,83 @@ function mountStudio(root, options) {
       '</div></div>'
   }
 
+  /* ---------- 控件专属选项（CRAFT_CTL_EXTRAS） ---------- */
+  function extraDefsOf(id) {
+    var reg = typeof CRAFT_CTL_EXTRAS !== 'undefined' && CRAFT_CTL_EXTRAS ? CRAFT_CTL_EXTRAS : null
+    return reg && reg[id] ? reg[id] : []
+  }
+  function extraVisible(def, ov) {
+    if (!def.when) return true
+    return !!ov && ov[def.when.key] === def.when.value
+  }
+  function optionLabelOf(def, val) {
+    for (var i = 0; i < (def.options || []).length; i++) if (def.options[i].value === val) return def.options[i].label
+    return String(val)
+  }
+  function autoTextOf(def) {
+    if (def.type === 'bool') return def.def ? '开' : '关'
+    if (def.type === 'select') return optionLabelOf(def, def.def)
+    if (def.type === 'image') return '与控件图片相同'
+    return def.def + (def.unit || '')
+  }
+  function extraField(def, ov) {
+    var has = ov[def.key] !== undefined && ov[def.key] !== null
+    var cur = has ? ov[def.key] : ''
+    var head = '<div class="lifi-cf-head"><label>' + esc(def.label) + '</label>'
+    var autoTxt = autoTextOf(def)
+    var reset = has ? '<button class="lifi-linkbtn" type="button" data-ctl-auto="' + esc(def.key) + '">' + (def.type === 'range' ? '改回默认（' + esc(autoTxt) + '）' : '恢复默认') + '</button>' : '<em class="lifi-cf-auto">默认 ' + esc(autoTxt) + '</em>'
+    var hint = def.hint ? '<em class="lifi-cf-hint">' + esc(def.hint) + '</em>' : ''
+    if (def.type === 'range') {
+      return '<div class="lifi-cf lifi-cf-extra" data-extra-wrap="' + esc(def.key) + '">' + head +
+        '<span class="lifi-cf-right"><output data-ctl-xout="' + esc(def.key) + '">' + esc(String(has ? ov[def.key] : def.def)) + '</output>' + reset + '</span></div>' +
+        '<input class="lifi-range" type="range" data-ctl-extra="' + esc(def.key) + '" min="' + def.min + '" max="' + def.max + '" step="' + def.step + '" value="' + (has ? ov[def.key] : def.def) + '" aria-label="' + esc(def.label) + '">' + hint + '</div>'
+    }
+    if (def.type === 'select') {
+      return '<div class="lifi-cf lifi-cf-extra" data-extra-wrap="' + esc(def.key) + '">' + head + reset + '</div>' +
+        '<select class="lifi-mini-select lifi-cf-select" data-ctl-extra="' + esc(def.key) + '" aria-label="' + esc(def.label) + '">' +
+        '<option value=""' + (cur === '' ? ' selected' : '') + '>自动（默认：' + esc(autoTxt) + '）</option>' +
+        def.options.map(function (o) {
+          return '<option value="' + esc(o.value) + '"' + (cur === o.value ? ' selected' : '') + '>' + esc(o.label) + '</option>'
+        }).join('') + '</select>' + hint + '</div>'
+    }
+    if (def.type === 'bool') {
+      return '<div class="lifi-cf lifi-cf-extra" data-extra-wrap="' + esc(def.key) + '">' + head + reset + '</div>' +
+        '<select class="lifi-mini-select lifi-cf-select" data-ctl-extra="' + esc(def.key) + '" data-ctl-extra-bool="1" aria-label="' + esc(def.label) + '">' +
+        '<option value=""' + (cur === '' ? ' selected' : '') + '>自动（默认：' + esc(autoTxt) + '）</option>' +
+        '<option value="true"' + (cur === true ? ' selected' : '') + '>开</option>' +
+        '<option value="false"' + (cur === false ? ' selected' : '') + '>关</option></select>' + hint + '</div>'
+    }
+    if (def.type === 'color') {
+      var kt = kitOf(state.styleId)[state.ctlTheme || state.theme]
+      var fb = def.key === 'chartBg' ? (kt.surface || '#ffffff') : (kt.accent || '#2563eb')
+      return '<div class="lifi-cf lifi-cf-inline lifi-cf-extra" data-extra-wrap="' + esc(def.key) + '"><label>' + esc(def.label) + '</label>' +
+        '<input class="lifi-color" type="color" data-ctl-color="' + esc(def.key) + '" value="' + esc(has ? ov[def.key] : fb) + '" aria-label="' + esc(def.label) + '">' +
+        '<output>' + esc(has ? ov[def.key] : '自动') + '</output>' +
+        (has ? '<button class="lifi-linkbtn" type="button" data-ctl-auto="' + esc(def.key) + '">恢复自动</button>' : '') + '</div>'
+    }
+    if (def.type === 'image') {
+      return '<div class="lifi-cf-extra" data-extra-wrap="' + esc(def.key) + '">' + imageField(def.key, def.label, def.hint || '选择图片并裁剪（1:1）') + '</div>'
+    }
+    return ''
+  }
+  function shadowField() {
+    var ov = ovOf(state.ctlSelected) || {}
+    var has = ov.shadow !== undefined && ov.shadow !== null
+    return '<div class="lifi-cf lifi-cf-extra lifi-cf-shadow"><div class="lifi-cf-head"><label>控件阴影</label>' +
+      (has ? '<button class="lifi-linkbtn" type="button" data-ctl-auto="shadow">恢复自动</button>' : '<em class="lifi-cf-auto">自动（跟随主题）</em>') + '</div>' +
+      '<select class="lifi-mini-select lifi-cf-select" data-ctl-extra="shadow" aria-label="控件阴影">' +
+      '<option value=""' + (!has ? ' selected' : '') + '>自动（跟随主题）</option>' +
+      '<option value="none"' + (ov.shadow === 'none' ? ' selected' : '') + '>无阴影（扁平）</option>' +
+      '<option value="soft"' + (ov.shadow === 'soft' ? ' selected' : '') + '>柔和投影</option>' +
+      '<option value="hard"' + (ov.shadow === 'hard' ? ' selected' : '') + '>硬投影（阶梯 3px）</option></select>' +
+      '<em class="lifi-cf-hint">覆盖主题默认阴影：像素 / 复古风适合硬投影，极简风适合无阴影。</em></div>'
+  }
+  function cfSection(title, badge, hint, body) {
+    return '<section class="lifi-cf-sec"><div class="lifi-cf-sec-head"><b>' + title + '</b>' +
+      (badge ? '<em class="lifi-cf-sec-badge">' + esc(badge) + '</em>' : '') +
+      (hint ? '<span>' + esc(hint) + '</span>' : '') + '</div>' + body + '</section>'
+  }
+
   function renderCtlEditor() {
     var ctrl = ctlOf(state.ctlSelected)
     if (!ctrl) { ctlEditorEl.innerHTML = ''; return }
@@ -1011,38 +1095,59 @@ function mountStudio(root, options) {
         '<button class="lifi-btn" type="button" data-ctl-switch-mode="full">切到完全自定义</button></div></div>'
       return
     }
+    var ovAll = ovOf(ctrl.id) || {}
+    var extras = extraDefsOf(ctrl.id)
     var html = []
-    html.push('<div class="lifi-cf-grid">')
-    html.push(rangeField('radius', '圆角', 0, 48, 1, defaultRadiusPx(ctrl), defaultRadiusPx(ctrl) + 'px'))
-    html.push(rangeField('borderWidth', '边框厚度', 0, 8, 0.5, defaultBorderPx(), defaultBorderPx() + 'px'))
     if (mode === 'simple') {
-      html.push(rangeField('fontScale', '字体等比', 0.7, 1.5, 0.05, 1, '×1'))
+      html.push(cfSection('基础尺寸', '简单自定义', '圆角 / 边框厚度 / 字体等比', '<div class="lifi-cf-grid">' +
+        rangeField('radius', '圆角', 0, 48, 1, defaultRadiusPx(ctrl), defaultRadiusPx(ctrl) + 'px') +
+        rangeField('borderWidth', '边框厚度', 0, 8, 0.5, defaultBorderPx(), defaultBorderPx() + 'px') +
+        rangeField('fontScale', '字体等比', 0.7, 1.5, 0.05, 1, '×1') + '</div>'))
+      html.push('<p class="lifi-msg lifi-mode-tip">切到「完全自定义」可解锁：' + ctrl.name + ' 的专属样式' + (extras.length ? '（' + extras.length + ' 项）' : '') + '、字号、文字 / 主色 / 边框 / 底色、透明度、阴影、背景图与图片。</p>')
     } else {
-      html.push(rangeField('fontScale', '字体等比', 0.7, 1.5, 0.05, 1, '×1'))
-      html.push(rangeField('fontSize', '控件内字号（px，设置后优先于字体等比）', 9, 28, 1, 13, '13px'))
-      html.push(colorField('textColor', '文字颜色'))
-      html.push(rangeField('textOpacity', '文字透明度', 0, 1, 0.05, 1, '1'))
-      html.push(colorField('accentColor', '控件主色（强调色）'))
-      html.push(rangeField('opacity', '整体透明度', 0, 1, 0.05, 1, '1'))
-      if (ctrl.framed) html.push(colorField('bgColor', '底色（背景色）'))
-    }
-    html.push('</div>')
-    if (mode === 'full') {
-      html.push('<div class="lifi-cf-grid lifi-cf-grid-image">')
-      if (ctrl.framed && ctrl.allowBgImage !== false) {
-        html.push(imageField('bgImage', '背景图（有框控件）', '可上传并裁剪图片作为控件背景'))
-      } else if (ctrl.framed && ctrl.allowBgImage === false) {
-        html.push('<p class="lifi-msg">该控件属于图表类：开放颜色 / 圆角 / 字体 / 透明度等通用外观项，不开放背景图。</p>')
+      /* 1 · 基础尺寸（所有控件通用） */
+      html.push(cfSection('① 基础尺寸', '通用', '所有控件都有的 4 个旋钮', '<div class="lifi-cf-grid">' +
+        rangeField('radius', '圆角', 0, 48, 1, defaultRadiusPx(ctrl), defaultRadiusPx(ctrl) + 'px') +
+        rangeField('borderWidth', '边框厚度', 0, 8, 0.5, defaultBorderPx(), defaultBorderPx() + 'px') +
+        rangeField('fontScale', '字体等比', 0.7, 1.5, 0.05, 1, '×1') +
+        rangeField('fontSize', '控件内字号（设置后优先于字体等比）', 9, 28, 1, 13, '13px') + '</div>'))
+      /* 2 · 专属样式（仅部分控件） */
+      if (extras.length) {
+        var vis = extras.filter(function (d) { return extraVisible(d, ovAll) })
+        html.push(cfSection('② ' + esc(ctrl.name) + ' 专属样式', extras.length + ' 项专属', '只作用于这个控件；未设置的保持主题默认',
+          '<div class="lifi-cf-grid lifi-cf-grid-extra">' + vis.map(function (d) { return extraField(d, ovAll) }).join('') + '</div>'))
       } else {
-        html.push('<p class="lifi-msg">该控件不是有框控件：不提供底色与背景图（仍可调圆角 / 边框厚度 / 字体 / 透明度等）。</p>')
+        html.push('<p class="lifi-msg lifi-mode-tip">「' + esc(ctrl.name) + '」没有专属选项：外观由主题适配层 + 下方通用项（颜色 / 阴影 / 图片）决定。</p>')
       }
-      if (ctrl.imageCapable) html.push(imageField('image', '控件图片（' + ctrl.name + '）', '替换控件里的图片槽 .lifi-ctl-img'))
-      html.push('</div>')
+      /* 3 · 颜色与透明 */
+      var colorBody = '<div class="lifi-cf-grid">' +
+        colorField('textColor', '文字颜色') +
+        rangeField('textOpacity', '文字透明度', 0, 1, 0.05, 1, '1') +
+        colorField('accentColor', '控件主色（强调色）') +
+        rangeField('opacity', '整体透明度', 0, 1, 0.05, 1, '1') +
+        colorField('borderColor', '边框颜色') +
+        (ctrl.framed ? colorField('bgColor', '底色（背景色）') : '<p class="lifi-msg lifi-cf-inline-msg">该控件不是有框控件：不提供底色。</p>') +
+        '</div>'
+      html.push(cfSection('③ 颜色与透明', '', '文字 / 主色 / 边框 / 底色 / 透明度', colorBody))
+      /* 4 · 阴影 */
+      html.push(cfSection('④ 阴影', '', '覆盖主题默认投影', '<div class="lifi-cf-grid">' + shadowField() + '</div>'))
+      /* 5 · 图片与背景 */
+      var imgBody = '<div class="lifi-cf-grid lifi-cf-grid-image">'
+      if (ctrl.framed && ctrl.allowBgImage !== false) {
+        imgBody += imageField('bgImage', '背景图（有框控件）', '可上传并裁剪图片作为控件背景')
+      } else if (ctrl.framed && ctrl.allowBgImage === false) {
+        imgBody += '<p class="lifi-msg">该控件属于图表类：图中的「点阵图片 / 配色」等在 ② 专属样式里设置；这里不开放背景图。</p>'
+      } else {
+        imgBody += '<p class="lifi-msg">该控件不是有框控件：不提供底色与背景图（仍可调圆角 / 边框厚度 / 字体 / 透明度等）。</p>'
+      }
+      if (ctrl.imageCapable) imgBody += imageField('image', '控件图片（' + ctrl.name + '）', '替换控件里的图片槽 .lifi-ctl-img')
+      imgBody += '</div>'
+      html.push(cfSection('⑤ 图片与背景', '', '上传后进入裁剪弹窗（控件图片 1:1，背景图 4:3，可切换比例）', imgBody))
     }
     html.push('<div class="lifi-ctl-batch">' +
-      '<button class="lifi-btn" type="button" data-ctl-apply-all>把当前控件的设置套用到全部控件</button>' +
+      '<button class="lifi-btn" type="button" data-ctl-apply-all>把当前控件的「通用项」套用到全部控件</button>' +
       '<button class="lifi-btn" type="button" data-ctl-clear-all>清空全部控件覆盖</button>' +
-      '<span class="lifi-msg">修改即时生效并自动暂存；点本页上方「保存并启用」写进宿主方案库（其它页签的方案条同样可保存）。</span></div>')
+      '<span class="lifi-msg">修改即时生效并自动暂存；专属选项不会随「套用到全部控件」复制（每个控件专属）；点本页上方「保存并启用」写进宿主方案库。</span></div>')
     ctlEditorEl.innerHTML = html.join('\n')
   }
 
@@ -1070,16 +1175,20 @@ function mountStudio(root, options) {
     if (t.closest('[data-ctl-apply-all]')) {
       var ov = ovOf(state.ctlSelected)
       if (!ov) { ctlMsg('当前控件还没有任何设置，先在右侧调几项再套用。', 'error'); return }
+      /* 只复制通用字段；专属选项（CRAFT_CTL_EXTRAS）每个控件不同，不随套用复制 */
+      var GENERIC_APPLY = { radius: 1, borderWidth: 1, borderColor: 1, shadow: 1, fontScale: 1, fontSize: 1, textColor: 1, textOpacity: 1, accentColor: 1, opacity: 1, bgColor: 1, bgImage: 1, image: 1 }
       var next = {}
+      var copied = 0
       ctlList.forEach(function (c) {
         var o = {}
         for (var k in ov) {
+          if (!GENERIC_APPLY[k]) continue
           if (k === 'bgImage' && !(c.framed && c.allowBgImage !== false)) continue
           if (k === 'image' && !c.imageCapable) continue
           if (k === 'bgColor' && !c.framed) continue
           o[k] = clone(ov[k])
         }
-        if (Object.keys(o).length) next[c.id] = o
+        if (Object.keys(o).length) { next[c.id] = o; copied++ }
       })
       state.controls = next
       persist()
@@ -1088,7 +1197,7 @@ function mountStudio(root, options) {
       renderCtlStage()
       renderSchemeBar()
       renderExpFiles()
-      ctlMsg('已把当前控件的设置套用到 ' + Object.keys(next).length + ' 个控件（有框 / 可换图限制已自动跳过不适用的字段）。', 'ok')
+      ctlMsg('已把当前控件的通用项（圆角 / 边框 / 字号 / 颜色 / 透明度 / 阴影 / 图片）套用到 ' + copied + ' 个控件；专属选项与不适用字段已自动跳过。', 'ok')
       return
     }
     if (t.closest('[data-ctl-clear-all]')) {
@@ -1104,7 +1213,19 @@ function mountStudio(root, options) {
   })
   ctlEditorEl.addEventListener('input', function (ev) {
     var t = ev.target
-    if (!t.hasAttribute || !t.hasAttribute('data-ctl-field')) return
+    if (!t.hasAttribute) return
+    if (t.hasAttribute('data-ctl-extra')) {
+      var xf = t.getAttribute('data-ctl-extra')
+      var xv = parseFloat(t.value)
+      if (!isFinite(xv)) return
+      setCtlField(xf, xv)
+      var xo = ctlEditorEl.querySelector('[data-ctl-xout="' + xf + '"]')
+      if (xo) xo.textContent = String(xv)
+      renderCtlStage()
+      renderSchemeBar()
+      return
+    }
+    if (!t.hasAttribute('data-ctl-field')) return
     var field = t.getAttribute('data-ctl-field')
     var v = parseFloat(t.value)
     if (!isFinite(v)) return
@@ -1122,6 +1243,18 @@ function mountStudio(root, options) {
       renderCtlStage()
       renderCtlGroups()
       renderSchemeBar()
+      return
+    }
+    if (t.hasAttribute && t.hasAttribute('data-ctl-extra') && t.tagName === 'SELECT') {
+      var xf = t.getAttribute('data-ctl-extra')
+      var raw = t.value
+      var val = raw === '' ? null : (t.hasAttribute('data-ctl-extra-bool') ? raw === 'true' : raw)
+      setCtlField(xf, val)
+      renderCtlEditor()
+      renderCtlStage()
+      renderCtlGroups()
+      renderSchemeBar()
+      renderExpFiles()
       return
     }
     if (t.hasAttribute && t.hasAttribute('data-ctl-fit')) {
@@ -1205,11 +1338,12 @@ function mountStudio(root, options) {
   function openCrop(img, target) {
     crop.img = img
     crop.target = target
-    crop.ratio = target.field === 'image' ? 1 : (target.kind === 'scheme' ? 16 / 9 : 4 / 3)
+    var squareField = target.field === 'image' || target.field === 'patternImage'
+    crop.ratio = squareField ? 1 : (target.kind === 'scheme' ? 16 / 9 : 4 / 3)
     crop.zoom = 1
     crop.ox = 0
     crop.oy = 0
-    crop.fit = target.kind === 'scheme' || target.field === 'bgImage' ? 'cover' : 'contain'
+    crop.fit = target.kind === 'scheme' || target.field === 'bgImage' || target.field === 'patternImage' ? 'cover' : 'contain'
     cropModal.hidden = false
     renderCropModal()
     layoutCropBox()
@@ -1514,7 +1648,7 @@ function mountStudio(root, options) {
       doc.schemes.push(s)
       added.push(s.name)
     }
-    if (!added.length) { wsMsg('导入失败：方案内容不合法（baseStyleId 需为 modern/retro/minimal/glass/terminal，字段会自动钳制）。', 'error'); return }
+    if (!added.length) { wsMsg('导入失败：方案内容不合法（baseStyleId 需为 modern/retro/minimal/glass/terminal/pixel，字段会自动钳制）。', 'error'); return }
     persistWorkshop(doc).then(function (saved) {
       workshop = saved
       renderWorkshop()
