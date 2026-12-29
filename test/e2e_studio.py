@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-dsh-lifiui — 单文件版工坊的端到端回归测试（v0.4.0 · 6 页签 · 需要 playwright + chromium）
+dsh-lifiui — 单文件版工坊的端到端回归测试（v0.5.0 · 6 页签 · 需要 playwright + chromium）
 
-    python3 test/e2e_studio.py dist/dsh-lifiui-0.4.0-studio.html [截图输出目录]
+    python3 test/e2e_studio.py dist/dsh-lifiui-0.5.0-studio.html [截图输出目录]
 
 覆盖：
   1. 五个主题 × 浅/深 切换，预览不透明、元信息更新、截图
@@ -10,7 +10,7 @@ dsh-lifiui — 单文件版工坊的端到端回归测试（v0.4.0 · 6 页签 �
   3. 控件定制：7 组 / 80 控件、搜索过滤、选中切换、滑杆调参即时生效、有框/无框/可换图提示、套用到全部
   4. 图片裁剪弹窗：上传 PNG → 裁剪（比例 / 缩放 / 拖拽）→ 写入控件图片槽与方案页面背景图
   5. 保存并启用 → localStorage 方案库持久化 → 刷新后保留
-  6. 创意工坊：内置精选 7 套、复制为我的方案、重命名、导出 .lifiskin.json、导入、删除二次确认、启用
+  6. 创意工坊：内置精选 8 套、复制为我的方案、重命名、导出 .lifiskin.json、导入、删除二次确认、启用
   7. 导出脚手架：列出 7 个文件、下载 zip、解压校验文件齐全、含控件覆盖、node --check 通过
   8. 自检清单跨刷新持久化
   9. 420px 窄屏无横向溢出（风格范本 / 控件定制 / 创意工坊）
@@ -26,7 +26,7 @@ import zlib
 import zipfile
 from playwright.async_api import async_playwright
 
-STYLES = ['modern', 'retro', 'minimal', 'glass', 'terminal']
+STYLES = ['modern', 'retro', 'minimal', 'glass', 'terminal', 'pixel']
 
 
 def make_png(path, w=320, h=200):
@@ -68,7 +68,7 @@ async def main():
         if len(tabs) != 6:
             failures.append('tab count != 6: %s' % tabs)
 
-        # ---------- 1. 五套主题 × 两套主题色 ----------
+        # ---------- 1. 六套主题 × 两套主题色 ----------
         for sid in STYLES:
             await page.locator(f'.lifi-style-card[data-style="{sid}"]').click()
             for theme in ['light', 'dark']:
@@ -251,8 +251,8 @@ async def main():
         await page.wait_for_timeout(150)
         mine0 = await page.locator('[data-ws-mine] .lifi-ws-card').count()
         gal = await page.locator('[data-ws-gallery] .lifi-ws-card').count()
-        if gal != 7:
-            failures.append('gallery count != 7: %d' % gal)
+        if gal != 8:
+            failures.append('gallery count != 8: %d' % gal)
         # copy first gallery scheme
         await page.locator('[data-ws-gallery] .lifi-ws-card').first.locator('[data-gal-copy]').click()
         await page.wait_for_timeout(250)
@@ -370,6 +370,79 @@ async def main():
         await page.locator('#lifi-style').select_option('modern')
         await page.wait_for_timeout(100)
 
+        # ---------- 7b. v0.5 专属选项 + 主题 × 控件适配层 ----------
+        await page.locator('.lifi-tab[data-tab="controls"]').click()
+        await page.wait_for_timeout(150)
+        xn = await page.locator('.lifi-ctl-xn').count()
+        if xn != 28:
+            failures.append('controls with extras badge != 28: %d' % xn)
+        await page.locator('[data-ctl-pick="heatmap"]').click()
+        await page.wait_for_timeout(150)
+        secs = await page.locator('[data-ctl-editor] .lifi-cf-sec').count()
+        if secs != 5:
+            failures.append('full-mode editor sections != 5: %d' % secs)
+        ed_text = await page.locator('[data-ctl-editor]').inner_text()
+        for title in ['基础尺寸', '专属样式', '颜色与透明', '阴影', '图片与背景']:
+            if title not in ed_text:
+                failures.append('editor section missing: ' + title)
+        if await page.locator('[data-ctl-color="borderColor"]').count() != 1:
+            failures.append('borderColor field missing')
+        if await page.locator('[data-ctl-extra="shadow"]').count() != 1:
+            failures.append('shadow select missing')
+        if await page.locator('[data-ctl-extra="pattern"]').count() != 1:
+            failures.append('heatmap pattern select missing')
+        if await page.locator('[data-ctl-pick-image="patternImage"]').count() != 0:
+            failures.append('patternImage should be hidden when pattern != image')
+        await page.locator('[data-ctl-extra="pattern"]').evaluate("el => { el.value = 'image'; el.dispatchEvent(new Event('change', { bubbles: true })) }")
+        await page.wait_for_timeout(150)
+        if await page.locator('[data-ctl-pick-image="patternImage"]').count() != 1:
+            failures.append('patternImage picker not shown after pattern=image')
+        async with page.expect_file_chooser() as fc:
+            await page.locator('[data-ctl-pick-image="patternImage"]').click()
+        chooser = await fc.value
+        await chooser.set_files(png_path)
+        await page.wait_for_selector('[data-crop-modal]:not([hidden])')
+        await page.wait_for_timeout(120)
+        ratio_sel = await page.locator('[data-crop-modal] [data-ratio].is-active, [data-crop-modal] [data-ratio][aria-pressed="true"]').first.get_attribute('data-ratio')
+        if ratio_sel not in (None, '1'):
+            failures.append('patternImage crop default ratio not 1:1: %s' % ratio_sel)
+        await page.locator('[data-crop-ok]').click()
+        await page.wait_for_timeout(250)
+        hm = await page.evaluate("(JSON.parse(localStorage.getItem('dsh-lifiui:single')).controls || {}).heatmap || {}")
+        if hm.get('pattern') != 'image' or not (hm.get('patternImage') or {}).get('src', '').startswith('data:image/'):
+            failures.append('heatmap image pattern not stored: %s' % str(hm)[:140])
+        cell_bg = await page.locator('#lifi-ctl-stage .lifi-ctl-heatmap i').first.evaluate("el => getComputedStyle(el).backgroundImage")
+        if 'data:image' not in cell_bg:
+            failures.append('heatmap cell not painted with image pattern: ' + cell_bg[:60])
+        await page.locator('[data-ctl-extra="cellShape"]').evaluate("el => { el.value = 'square'; el.dispatchEvent(new Event('change', { bubbles: true })) }")
+        await page.locator('[data-ctl-extra="cellSize"]').evaluate("el => { el.value = '18'; el.dispatchEvent(new Event('input', { bubbles: true })) }")
+        await page.wait_for_timeout(180)
+        cell = await page.locator('#lifi-ctl-stage .lifi-ctl-heatmap i').first.evaluate("el => { const c = getComputedStyle(el); return { w: c.width, r: c.borderRadius } }")
+        if cell['w'] != '18px' or cell['r'] != '0px':
+            failures.append('heatmap cellSize/cellShape not applied: %s' % cell)
+        await page.locator('#lifi-ctl-stage').screenshot(path=os.path.join(out_dir, 'controls-stage-heatmap-image.png'))
+        # 主题 × 控件适配层：按钮在 6 套主题下观感各不相同
+        sigs = {}
+        for sid in STYLES:
+            await page.locator('.lifi-tab[data-tab="styles"]').click()
+            await page.wait_for_timeout(120)
+            await page.locator(f'.lifi-style-card[data-style="{sid}"]').click()
+            await page.wait_for_timeout(120)
+            await page.locator('.lifi-tab[data-tab="controls"]').click()
+            await page.wait_for_timeout(120)
+            await page.locator('[data-ctl-pick="button"]').click()
+            await page.wait_for_timeout(120)
+            if await page.locator('[data-ctl-reset]').count():
+                await page.locator('[data-ctl-reset]').click()
+                await page.wait_for_timeout(120)
+            st = await page.locator('#lifi-ctl-stage .lifi-ctl-button').first.evaluate("el => { const c = getComputedStyle(el); return [c.borderRadius, c.boxShadow, c.borderTopWidth, c.fontFamily.slice(0, 18), c.backgroundImage.slice(0, 24), c.backgroundColor].join('|') }")
+            sigs[sid] = st
+            await page.locator('#lifi-ctl-stage').screenshot(path=os.path.join(out_dir, f'controls-stage-button-{sid}.png'))
+        if len(set(sigs.values())) != len(STYLES):
+            failures.append('theme control adapters not distinct: %s' % sigs)
+        if 'none' not in sigs['minimal'].split('|')[1] or sigs['pixel'].split('|')[0] != '0px' or 'none' not in sigs['terminal'].split('|')[1] or sigs['pixel'].split('|')[1] == 'none' or sigs['retro'].split('|')[0] != '2px':
+            failures.append('theme adapter signature unexpected: %s' % sigs)
+
         # ---------- 8. 自检清单持久化 ----------
         await page.locator('.lifi-tab[data-tab="checklist"]').click()
         total = await page.locator('[data-check]').count()
@@ -401,7 +474,7 @@ async def main():
         for f in failures:
             print(' -', f)
         sys.exit(1)
-    print('PASS — studio e2e ok (v0.4.0, 6 tabs), screenshots in', out_dir)
+    print('PASS — studio e2e ok (v0.5.0, 6 tabs), screenshots in', out_dir)
 
 
 asyncio.run(main())

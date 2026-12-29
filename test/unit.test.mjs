@@ -72,8 +72,8 @@ function contrast(fg, bg) {
 
 /* ------------------------------ kits ------------------------------ */
 
-test('kits: five styles with expected ids and complete light/dark tokens', () => {
-  assert.deepEqual(STYLE_IDS, ['modern', 'retro', 'minimal', 'glass', 'terminal'])
+test('kits: six styles with expected ids and complete light/dark tokens', () => {
+  assert.deepEqual(STYLE_IDS, ['modern', 'retro', 'minimal', 'glass', 'terminal', 'pixel'])
   for (const k of KITS) {
     for (const theme of ['light', 'dark']) {
       for (const key of TOKEN_KEYS) {
@@ -312,7 +312,7 @@ test('routes: health / kits / kit work; method white-list, same-origin and login
 
   r = call(route, { url: '/dsh-lifiui/kits' })
   assert.equal(r.status, 200)
-  assert.equal(JSON.parse(r.body).styles.length, 5)
+  assert.equal(JSON.parse(r.body).styles.length, 6)
 
   r = call(route, { url: '/dsh-lifiui/kit?style=glass' })
   assert.equal(r.status, 200)
@@ -746,7 +746,7 @@ test('controls: full catalog is well-formed, grouped and covered by base skin', 
   for (const id of ['button', 'input', 'card', 'dialog']) assert.equal(byId[id].framed, true, id + ' should be framed')
   for (const id of ['bar-chart', 'line-chart', 'pie-chart', 'gauge', 'sparkline', 'tabs']) assert.equal(byId[id].framed, false, id + ' should be unframed (no bottom color / bg image)')
   for (const id of ['bar-chart', 'line-chart', 'pie-chart', 'gauge']) assert.equal(byId[id].allowBgImage, false, id + ' chart should not allow bg image')
-  assert.equal(GALLERY.length, 7)
+  assert.equal(GALLERY.length, 8)
   for (const g of GALLERY) {
     const norm = skinCore.craftNormalizeScheme(g, { kits: KITS, controls: CONTROLS })
     assert.ok(norm, 'gallery item must normalize: ' + g.id)
@@ -827,6 +827,104 @@ test('skin core: scheme normalisation clamps numbers, validates colors/images an
   assert.throws(() => craftNormalizeScheme({ baseStyleId: 'nope' }, { kits: KITS, controls: CONTROLS, strict: true }))
   assert.equal(craftNormalizeScheme({ baseStyleId: 'modern', accent: 'red' }, { kits: KITS, controls: CONTROLS, strict: true }).accent, null, 'bad hex is dropped to theme default, not injected')
   assert.equal(craftNormalizeScheme({ baseStyleId: 'nope' }, { kits: KITS, controls: CONTROLS }), null)
+  assert.ok(craftNormalizeScheme({ baseStyleId: 'pixel' }, { kits: KITS, controls: CONTROLS, strict: true }), 'pixel is a valid baseStyleId')
+})
+
+test('v0.5: six theme control adapters cover every control and scope cleanly', () => {
+  const { CRAFT_THEME_CTRL_CSS, CRAFT_THEME_PREVIEW_CSS, craftThemeControlsCss, craftThemePreviewCss, craftRuntimeSkinCss, craftScaffoldControlsCss, craftNormalizeScheme } = skinCore
+  assert.deepEqual(Object.keys(CRAFT_THEME_CTRL_CSS).sort(), [...STYLE_IDS].sort())
+  for (const id of STYLE_IDS) {
+    const css = CRAFT_THEME_CTRL_CSS[id]
+    for (const c of CONTROLS) {
+      assert.ok(new RegExp('\\.lifi-ctl-' + c.id + '(?![a-z0-9-])').test(css), `adapter ${id} missing .lifi-ctl-${c.id}`)
+    }
+    assert.ok(!css.includes('!important'), `adapter ${id} must not use !important (user overrides come later)`)
+    assert.ok(!css.includes('@keyframes') && !css.includes('@media'), `adapter ${id} must stay flat for scoping`)
+    const scoped = craftThemeControlsCss(id, '#stage')
+    assert.ok(scoped.startsWith('#stage .lifi-ctl-button'), `adapter ${id} scoped`)
+    assert.ok(!/\n\.lifi-ctl-/.test(scoped), `adapter ${id} has no unscoped lines`)
+    assert.ok(CRAFT_THEME_PREVIEW_CSS[id] && CRAFT_THEME_PREVIEW_CSS[id].includes('.lifi-s-btn'), `preview adapter ${id} present`)
+    assert.ok(craftThemePreviewCss(id, '#p').includes('#p .lifi-s-btn'))
+  }
+  // 主题差异：同一控件在 6 套主题里写法应各不相同（例如按钮主色）
+  const primaryBtn = STYLE_IDS.map((id) => (CRAFT_THEME_CTRL_CSS[id].match(/\.lifi-ctl-button\.is-primary[^{]*\{([^}]*)\}/) || [])[1] || '')
+  assert.equal(new Set(primaryBtn).size, STYLE_IDS.length, 'each theme should style primary button differently')
+  // 像素风：0 圆角 + 2px 描边 + 3px 阶梯投影
+  assert.ok(/\.lifi-ctl-button[^{]*\{[^}]*border-width: 2px/.test(CRAFT_THEME_CTRL_CSS.pixel))
+  assert.ok(/\.lifi-ctl-button[^{]*\{[^}]*box-shadow: 3px 3px 0/.test(CRAFT_THEME_CTRL_CSS.pixel))
+  assert.ok(/\.lifi-ctl-switch i[^{]*\{[^}]*border-radius: 0/.test(CRAFT_THEME_CTRL_CSS.pixel))
+  // 运行时皮肤 / 脚手架：按 baseStyleId 带上对应适配层，且在控件级覆盖之前
+  const pixelScheme = craftNormalizeScheme({ id: 'px', name: '像素方案', mode: 'full', baseStyleId: 'pixel', theme: 'dark', controls: { button: { radius: 6, shadow: 'soft', borderColor: '#112233', extra: 'ignored' } } }, { kits: KITS, controls: CONTROLS })
+  const runtime = craftRuntimeSkinCss(pixelScheme, KITS, CONTROLS, { scope: '[data-lifi-skin]' })
+  const adPos = runtime.indexOf('theme control adapter: pixel')
+  const ovPos = runtime.indexOf('border-color: #112233 !important')
+  assert.ok(adPos > 0, 'runtime css includes pixel adapter')
+  assert.ok(ovPos > adPos, 'control overrides come after the theme adapter')
+  assert.ok(runtime.includes('border-color: #112233 !important'))
+  assert.ok(runtime.includes('box-shadow: 0 8px 24px -10px rgba(0,0,0,.32) !important'))
+  const scaf = craftScaffoldControlsCss(pixelScheme, KITS, CONTROLS, 'lifi')
+  assert.ok(scaf.includes('theme control adapter (pixel)'))
+  assert.ok(scaf.includes('.lifi .lifi-ctl-heatmap'))
+  assert.ok(!craftRuntimeSkinCss(pixelScheme, KITS, CONTROLS, { scope: '[data-lifi-skin]' }).includes('---unlikely---'))
+})
+
+test('v0.5: per-control extras registry, normalisation and CSS generation', () => {
+  const { CRAFT_CTL_EXTRAS, craftNormalizeExtras, craftNormalizeOverride, craftControlExtraCss, craftControlOverrideCss, craftAppliedOverride } = skinCore
+  assert.ok(Object.keys(CRAFT_CTL_EXTRAS).length >= 25, 'at least 25 controls expose dedicated options')
+  const hm = CRAFT_CTL_EXTRAS.heatmap.map((d) => d.key)
+  assert.deepEqual(hm, ['pattern', 'patternImage', 'cellShape', 'cellSize', 'cellGap', 'chartBg'])
+  // 归一化：越界钳制 / 非法丢弃 / 图片校验 / 条件字段（patternImage）
+  const norm = craftNormalizeExtras({ pattern: 'image', patternImage: { src: PNG_PIXEL, fit: 'cover' }, cellShape: 'diamond', cellSize: 999, cellGap: -3, chartBg: '#AABBCC', nope: 1 }, 'heatmap')
+  assert.equal(norm.pattern, 'image')
+  assert.deepEqual(norm.patternImage, { src: PNG_PIXEL, fit: 'cover' })
+  assert.equal(norm.cellShape, 'diamond')
+  assert.equal(norm.cellSize, 28)
+  assert.equal(norm.cellGap, 0)
+  assert.equal(norm.chartBg, '#aabbcc')
+  assert.equal(norm.nope, undefined)
+  assert.deepEqual(craftNormalizeExtras({ cellShape: 'hexagon', pattern: 'svg' }, 'heatmap'), {})
+  assert.equal(craftNormalizeExtras({ patternImage: { src: 'javascript:1' } }, 'heatmap').patternImage, undefined)
+  assert.equal(craftNormalizeExtras({ cellSize: 10 }, 'button').cellSize, undefined, 'controls without extras ignore unknown keys')
+  // 控件覆盖校验把专属选项一并收进来，并受 schema 形态约束
+  const ov = craftNormalizeOverride({ radius: 8, borderColor: '#00FF00', shadow: 'hard', shadowBogus: 1, pattern: 'image', patternImage: { src: PNG_PIXEL }, cellShape: 'circle', cellSize: 18, cellGap: 2 }, CONTROLS.find((c) => c.id === 'heatmap'))
+  assert.equal(ov.borderColor, '#00ff00')
+  assert.equal(ov.shadow, 'hard')
+  assert.equal(ov.cellSize, 18)
+  assert.equal(ov.pattern, 'image')
+  assert.equal((craftNormalizeOverride({ shadow: 'drop' }, CONTROLS.find((c) => c.id === 'button')) || {}).shadow, undefined)
+  // 模式门控：simple 只保留三项，full 全量含专属选项
+  assert.deepEqual(Object.keys(craftAppliedOverride(ov, 'simple')).sort(), ['borderColor', 'radius', 'shadow'].filter((k) => k === 'radius'))
+  assert.equal(craftAppliedOverride(ov, 'full').cellShape, 'circle')
+  // CSS 生成：图片点阵 → background-image；点大小/间距/形状；通用边框色与阴影
+  const sel = '#stage .lifi-ctl-heatmap'
+  const css = craftControlExtraCss('heatmap', craftAppliedOverride(ov, 'full'), sel)
+  assert.ok(css.includes('background-image: url("' + PNG_PIXEL + '") !important'), 'image dot-matrix')
+  assert.ok(css.includes('background-size: cover !important'))
+  assert.ok(css.includes('grid-template-columns: repeat(5, 18px) !important'))
+  assert.ok(css.includes('gap: 2px !important'))
+  assert.ok(css.includes('border-radius: 50% !important'))
+  assert.ok(!craftControlExtraCss('heatmap', { pattern: 'solid', patternImage: { src: PNG_PIXEL } }, sel).includes('background-image'), 'patternImage only applies when pattern=image')
+  // 其余代表性控件
+  assert.ok(craftControlExtraCss('switch', { trackW: 52, trackH: 26, knobShape: 'square' }, '#s .lifi-ctl-switch').includes('transform: translateX(26px) !important'))
+  assert.ok(craftControlExtraCss('switch', { trackW: 52, trackH: 26 }, '#s .lifi-ctl-switch').includes('width: 22px !important'))
+  assert.ok(craftControlExtraCss('bar-chart', { barShape: 'pill', barGap: 4, chartBg: '#111111' }, '#s .lifi-ctl-bar-chart').includes('border-radius: 999px 999px 0 0 !important'))
+  assert.ok(craftControlExtraCss('pie-chart', { pieSize: 90, palette: 'vivid' }, '#s .lifi-ctl-pie-chart').includes('--lifi-ok'))
+  assert.ok(craftControlExtraCss('line-chart', { lineStyle: 'dashed', showPoints: false, lineWidth: 3 }, '#s .lifi-ctl-line-chart').includes('stroke-dasharray: 6 4 !important'))
+  assert.ok(craftControlExtraCss('line-chart', { showPoints: false }, '#s .lifi-ctl-line-chart').includes('display: none !important'))
+  assert.ok(craftControlExtraCss('table', { zebra: true, tableDensity: 'compact' }, '#s .lifi-ctl-table').includes('nth-child(even)'))
+  assert.ok(craftControlExtraCss('slider', { thumbShape: 'diamond', thumbSize: 20, trackHeight: 8 }, '#s .lifi-ctl-slider').includes('rotate(45deg)'))
+  assert.ok(craftControlExtraCss('notification', { accentBar: 'top' }, '#s .lifi-ctl-notification').includes('border-top: 3px solid'))
+  assert.ok(craftControlExtraCss('link', { underline: 'none' }, '#s .lifi-ctl-link').includes('text-decoration: none !important'))
+  assert.ok(craftControlExtraCss('upload', { uploadBorder: 'solid' }, '#s .lifi-ctl-upload').includes('border-style: solid !important'))
+  assert.ok(craftControlExtraCss('skeleton', { skelSpeed: 'off' }, '#s .lifi-ctl-skeleton').includes('animation: none !important'))
+  assert.ok(craftControlExtraCss('donut-chart', { donutHole: 55 }, '#s .lifi-ctl-donut-chart').includes('width: 55% !important'))
+  assert.ok(craftControlExtraCss('button', {}, '#s .lifi-ctl-button') === '', 'no extras → no CSS')
+  // 整条覆盖 CSS（full）：通用新字段 + 专属选项一起出
+  const fullScheme = { mode: 'full', controls: { heatmap: ov } }
+  const all = craftControlOverrideCss(fullScheme, CONTROLS, '#stage')
+  for (const piece of ['border-color: #00ff00 !important', 'box-shadow: 3px 3px 0 var(--lifi-border-strong) !important', 'background-image: url("' + PNG_PIXEL + '") !important', 'grid-template-columns: repeat(5, 18px) !important']) {
+    assert.ok(all.includes(piece), 'override css missing: ' + piece)
+  }
 })
 
 test('workshop store: save/read round-trip, projections, runtime CSS and scaffold CSS', () => {
