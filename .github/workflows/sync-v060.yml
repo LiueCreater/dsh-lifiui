@@ -1,0 +1,56 @@
+name: sync v0.6.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-v060.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      SRC_URL: https://aka.doubaocdn.com/s/36LGJRFTME
+      ZIP_URL: https://aka.doubaocdn.com/s/paRFnT0AHS
+      STUDIO_URL: https://aka.doubaocdn.com/s/wXpMlRU1RY
+      SKILL_URL: https://aka.doubaocdn.com/s/V7q0VppOwD
+      TUT_URL: https://aka.doubaocdn.com/s/TtNNuLchVJ
+      DELIVERY_URL: https://aka.doubaocdn.com/s/LWsPHf4RBo
+      SHOTS_URL: https://aka.doubaocdn.com/s/J67inxx9pb
+      NOTES_URL: https://aka.doubaocdn.com/s/D6yjUEp4lr
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply v0.6.0 source tree
+        run: |
+          set -e
+          curl -fsSL "$SRC_URL" -o /tmp/v060-src.tgz
+          tar -xzf /tmp/v060-src.tgz -C .
+          git rm -q .github/workflows/sync-v060.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "v0.6.0 — DSH 宿主换肤（实验，默认关闭）"
+          git push origin main
+      - name: Create v0.6.0 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p /tmp/rel
+          curl -fsSL "$NOTES_URL" -o /tmp/rel/notes.md
+          curl -fsSL "$ZIP_URL" -o /tmp/rel/dsh-lifiui-0.6.0.zip
+          curl -fsSL "$STUDIO_URL" -o /tmp/rel/dsh-lifiui-0.6.0-studio.html
+          curl -fsSL "$SKILL_URL" -o /tmp/rel/dsh-lifiui-0.6.0-skill.zip
+          curl -fsSL "$TUT_URL" -o /tmp/rel/dsh-lifiui-0.6.0-tutorial.md
+          curl -fsSL "$DELIVERY_URL" -o /tmp/rel/dsh-lifiui-0.6.0-delivery.md
+          curl -fsSL "$SHOTS_URL" -o /tmp/rel/dsh-lifiui-0.6.0-screenshots.zip
+          gh release create v0.6.0 --title "v0.6.0 · DSH 宿主换肤（实验，默认关闭）" --notes-file /tmp/rel/notes.md --target "$(git rev-parse HEAD)" /tmp/rel/dsh-lifiui-0.6.0.zip /tmp/rel/dsh-lifiui-0.6.0-studio.html /tmp/rel/dsh-lifiui-0.6.0-skill.zip /tmp/rel/dsh-lifiui-0.6.0-tutorial.md /tmp/rel/dsh-lifiui-0.6.0-delivery.md /tmp/rel/dsh-lifiui-0.6.0-screenshots.zip
+      - name: Cleanup temp branches
+        run: |
+          git push origin --delete publish-v0.6.0 || true
+          git push origin --delete publish-v0.5.0 || true
