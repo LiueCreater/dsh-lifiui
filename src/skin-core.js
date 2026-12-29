@@ -6,12 +6,12 @@
  *   id, name, mode('default'|'simple'|'full'), baseStyleId, theme('light'|'dark'),
  *   accent, radiusScale, density, borderScale, fontScale,
  *   surfaceColor, bgColor, textColor, bgImage{src,fit},
- *   controls{ [controlId]: { radius, borderWidth, fontScale, fontSize, textColor, bgColor, accentColor, textOpacity, opacity, bgImage, image } }
+ *   controls{ [controlId]: { radius, borderWidth, borderColor, shadow, fontScale, fontSize, textColor, bgColor, accentColor, textOpacity, opacity, bgImage, image, ...专属选项（CRAFT_CTL_EXTRAS） } }
  *
  * 模式语义：
  *   default  「插件默认」：只用主题（含 v0.2 的主题级调参 accent/radiusScale/density），控件覆盖与主题扩展项不生效
  *   simple   「简单自定义」：+ 方案级 borderScale/fontScale，+ 控件级 radius/borderWidth/fontScale
- *   full     「完全自定义」：+ 方案级 surfaceColor/bgColor/textColor/bgImage，+ 控件级 fontSize/颜色/透明度/背景图/图片
+ *   full     「完全自定义」：+ 方案级 surfaceColor/bgColor/textColor/bgImage，+ 控件级 borderColor/shadow/fontSize/颜色/透明度/背景图/图片 + 控件专属选项
  */
 
 var CRAFT_SCHEME_VERSION = 1
@@ -22,6 +22,196 @@ var CRAFT_CTL_FONT_SCALE = [0.7, 1.5]
 var CRAFT_CTL_FONT_SIZE = [9, 28]
 var CRAFT_IMAGE_MAX_CHARS = 1400000
 var CRAFT_IMAGE_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+var CRAFT_CTL_SHADOWS = ['none', 'soft', 'hard']
+
+/* ============================================================================
+ * 0. 控件专属选项（完全自定义 · 「专属样式」分组）
+ *
+ * 每个控件可在完全自定义里开放自己独有的旋钮（CRAFT_CTL_EXTRAS[ctrlId]），
+ * 统一由 craftControlExtraCss() 翻译成 CSS。descriptor 字段：
+ *   key, label, type('select'|'range'|'color'|'image'|'bool'), options / min / max / step / def / unit,
+ *   hint（说明）, when { key, value }（依赖另一个选项时才显示/生效）
+ * ========================================================================== */
+
+var CRAFT_CTL_EXTRAS = {
+  /* ---------- 图表（9） ---------- */
+  heatmap: [
+    { key: 'pattern', label: '点阵形态', type: 'select', def: 'solid', options: [{ value: 'solid', label: '纯色点阵' }, { value: 'image', label: '图片点阵' }], hint: '把纯色方块换成图片：每个点铺同一张图，仍按强度调透明度' },
+    { key: 'patternImage', label: '点阵图片', type: 'image', when: { key: 'pattern', value: 'image' }, hint: '选择「图片点阵」后生效，按 1:1 裁剪一张小图' },
+    { key: 'cellShape', label: '点的形状', type: 'select', def: 'rounded', options: [{ value: 'rounded', label: '圆角' }, { value: 'square', label: '方形' }, { value: 'circle', label: '圆形' }, { value: 'diamond', label: '菱形' }] },
+    { key: 'cellSize', label: '点大小', type: 'range', min: 10, max: 28, step: 1, def: 16, unit: 'px' },
+    { key: 'cellGap', label: '点间距', type: 'range', min: 0, max: 10, step: 1, def: 4, unit: 'px' },
+    { key: 'chartBg', label: '图表底色', type: 'color' },
+  ],
+  'bar-chart': [
+    { key: 'barShape', label: '柱体形状', type: 'select', def: 'rounded', options: [{ value: 'rounded', label: '圆角顶' }, { value: 'flat', label: '平顶' }, { value: 'pill', label: '药丸顶' }] },
+    { key: 'barGap', label: '柱间距', type: 'range', min: 2, max: 18, step: 1, def: 8, unit: 'px' },
+    { key: 'chartBg', label: '图表底色', type: 'color' },
+  ],
+  'hbar-chart': [
+    { key: 'barShape', label: '条体形状', type: 'select', def: 'pill', options: [{ value: 'pill', label: '药丸' }, { value: 'rounded', label: '圆角' }, { value: 'square', label: '方形' }] },
+    { key: 'barThickness', label: '条体粗细', type: 'range', min: 4, max: 20, step: 1, def: 10, unit: 'px' },
+    { key: 'barGap', label: '条间距', type: 'range', min: 2, max: 16, step: 1, def: 6, unit: 'px' },
+  ],
+  'line-chart': [
+    { key: 'lineWidth', label: '线宽', type: 'range', min: 1, max: 5, step: 0.5, def: 2, unit: 'px' },
+    { key: 'lineStyle', label: '线型', type: 'select', def: 'solid', options: [{ value: 'solid', label: '实线' }, { value: 'dashed', label: '虚线' }, { value: 'dotted', label: '点线' }] },
+    { key: 'lineJoin', label: '拐角与端点', type: 'select', def: 'round', options: [{ value: 'round', label: '圆角' }, { value: 'miter', label: '直角' }] },
+    { key: 'showPoints', label: '显示数据点', type: 'bool', def: true },
+    { key: 'chartBg', label: '图表底色', type: 'color' },
+  ],
+  'area-chart': [
+    { key: 'lineWidth', label: '线宽', type: 'range', min: 1, max: 5, step: 0.5, def: 2, unit: 'px' },
+    { key: 'lineStyle', label: '线型', type: 'select', def: 'solid', options: [{ value: 'solid', label: '实线' }, { value: 'dashed', label: '虚线' }, { value: 'dotted', label: '点线' }] },
+    { key: 'areaFill', label: '面积填充不透明度', type: 'range', min: 0, max: 100, step: 5, def: 26, unit: '%' },
+    { key: 'chartBg', label: '图表底色', type: 'color' },
+  ],
+  'pie-chart': [
+    { key: 'pieSize', label: '饼图直径', type: 'range', min: 40, max: 110, step: 2, def: 64, unit: 'px' },
+    { key: 'palette', label: '配色方案', type: 'select', def: 'theme', options: [{ value: 'theme', label: '主题三色' }, { value: 'vivid', label: '鲜明四色' }, { value: 'mono', label: '同色阶' }] },
+  ],
+  'donut-chart': [
+    { key: 'donutSize', label: '环形直径', type: 'range', min: 44, max: 120, step: 2, def: 68, unit: 'px' },
+    { key: 'donutHole', label: '内环大小', type: 'range', min: 40, max: 80, step: 2, def: 67, unit: '%' },
+    { key: 'palette', label: '配色方案', type: 'select', def: 'theme', options: [{ value: 'theme', label: '主题三色' }, { value: 'vivid', label: '鲜明四色' }, { value: 'mono', label: '同色阶' }] },
+  ],
+  gauge: [
+    { key: 'gaugeWidth', label: '弧线粗细', type: 'range', min: 4, max: 18, step: 1, def: 10, unit: 'px' },
+    { key: 'gaugeCap', label: '端点', type: 'select', def: 'round', options: [{ value: 'round', label: '圆头' }, { value: 'flat', label: '平头' }] },
+  ],
+  sparkline: [
+    { key: 'sparkWidth', label: '线宽', type: 'range', min: 1, max: 5, step: 0.5, def: 1.6, unit: 'px' },
+    { key: 'sparkJoin', label: '拐角与端点', type: 'select', def: 'round', options: [{ value: 'round', label: '圆角' }, { value: 'miter', label: '直角' }] },
+  ],
+
+  /* ---------- 进度 / 滑块 ---------- */
+  'progress-linear': [
+    { key: 'barThickness', label: '进度条粗细', type: 'range', min: 2, max: 16, step: 1, def: 6, unit: 'px' },
+    { key: 'barCap', label: '端头', type: 'select', def: 'round', options: [{ value: 'round', label: '圆头' }, { value: 'square', label: '平头' }] },
+  ],
+  'progress-circle': [
+    { key: 'ringSize', label: '环形直径', type: 'range', min: 48, max: 120, step: 2, def: 72, unit: 'px' },
+    { key: 'ringShape', label: '环的形状', type: 'select', def: 'circle', options: [{ value: 'circle', label: '圆形' }, { value: 'square', label: '方形' }] },
+  ],
+  slider: [
+    { key: 'trackHeight', label: '轨道粗细', type: 'range', min: 2, max: 14, step: 1, def: 6, unit: 'px' },
+    { key: 'thumbSize', label: '滑块大小', type: 'range', min: 10, max: 28, step: 1, def: 16, unit: 'px' },
+    { key: 'thumbShape', label: '滑块形状', type: 'select', def: 'circle', options: [{ value: 'circle', label: '圆形' }, { value: 'square', label: '方形' }, { value: 'diamond', label: '菱形' }] },
+  ],
+  'range-slider': [
+    { key: 'trackHeight', label: '轨道粗细', type: 'range', min: 2, max: 14, step: 1, def: 6, unit: 'px' },
+    { key: 'thumbSize', label: '滑块大小', type: 'range', min: 10, max: 28, step: 1, def: 16, unit: 'px' },
+    { key: 'thumbShape', label: '滑块形状', type: 'select', def: 'circle', options: [{ value: 'circle', label: '圆形' }, { value: 'square', label: '方形' }, { value: 'diamond', label: '菱形' }] },
+  ],
+
+  /* ---------- 选择 ---------- */
+  switch: [
+    { key: 'trackW', label: '轨道宽度', type: 'range', min: 32, max: 72, step: 2, def: 40, unit: 'px' },
+    { key: 'trackH', label: '轨道高度', type: 'range', min: 16, max: 36, step: 2, def: 22, unit: 'px' },
+    { key: 'knobShape', label: '拨钮形状', type: 'select', def: 'circle', options: [{ value: 'circle', label: '圆形' }, { value: 'square', label: '方形' }] },
+  ],
+  checkbox: [
+    { key: 'boxSize', label: '勾选框大小', type: 'range', min: 12, max: 28, step: 1, def: 16, unit: 'px' },
+    { key: 'boxShape', label: '勾选框形状', type: 'select', def: 'rounded', options: [{ value: 'rounded', label: '小圆角' }, { value: 'square', label: '直角' }, { value: 'circle', label: '圆形' }] },
+  ],
+  radio: [
+    { key: 'boxSize', label: '单选圈大小', type: 'range', min: 12, max: 28, step: 1, def: 16, unit: 'px' },
+  ],
+
+  /* ---------- 容器与展示 ---------- */
+  avatar: [
+    { key: 'avatarShape', label: '头像形状', type: 'select', def: 'circle', options: [{ value: 'circle', label: '圆形' }, { value: 'rounded', label: '圆角方形' }, { value: 'square', label: '方形' }] },
+    { key: 'avatarSize', label: '头像尺寸', type: 'range', min: 28, max: 96, step: 2, def: 44, unit: 'px' },
+  ],
+  tabs: [
+    { key: 'tabStyle', label: '选中样式', type: 'select', def: 'underline', options: [{ value: 'underline', label: '下划线' }, { value: 'pill', label: '主色药丸' }, { value: 'block', label: '粗底线' }] },
+  ],
+  table: [
+    { key: 'tableDensity', label: '表格密度', type: 'select', def: 'normal', options: [{ value: 'normal', label: '标准' }, { value: 'compact', label: '紧凑' }, { value: 'roomy', label: '宽松' }] },
+    { key: 'zebra', label: '斑马纹', type: 'bool', def: false },
+  ],
+  steps: [
+    { key: 'stepShape', label: '序号形状', type: 'select', def: 'circle', options: [{ value: 'circle', label: '圆形' }, { value: 'square', label: '圆角方形' }] },
+    { key: 'stepSize', label: '序号大小', type: 'range', min: 18, max: 32, step: 1, def: 22, unit: 'px' },
+  ],
+  timeline: [
+    { key: 'lineWidth', label: '轴线粗细', type: 'range', min: 1, max: 6, step: 1, def: 1, unit: 'px' },
+    { key: 'dotSize', label: '节点大小', type: 'range', min: 6, max: 20, step: 1, def: 8, unit: 'px' },
+    { key: 'dotShape', label: '节点形状', type: 'select', def: 'circle', options: [{ value: 'circle', label: '圆形' }, { value: 'square', label: '方形' }] },
+  ],
+  divider: [
+    { key: 'lineThickness', label: '分割线粗细', type: 'range', min: 1, max: 8, step: 1, def: 1, unit: 'px' },
+    { key: 'lineStyle', label: '线型', type: 'select', def: 'solid', options: [{ value: 'solid', label: '实线' }, { value: 'dashed', label: '虚线' }, { value: 'dotted', label: '点线' }] },
+  ],
+  carousel: [
+    { key: 'slideHeight', label: '轮播高度', type: 'range', min: 70, max: 220, step: 2, def: 110, unit: 'px' },
+    { key: 'dotShape', label: '指示点形状', type: 'select', def: 'circle', options: [{ value: 'circle', label: '圆形' }, { value: 'square', label: '方形' }] },
+  ],
+
+  /* ---------- 反馈 ---------- */
+  skeleton: [
+    { key: 'skelSpeed', label: '闪烁速度', type: 'select', def: 'normal', options: [{ value: 'normal', label: '标准' }, { value: 'slow', label: '慢' }, { value: 'fast', label: '快' }, { value: 'off', label: '关闭动效' }] },
+  ],
+  loading: [
+    { key: 'spinSize', label: '加载圈大小', type: 'range', min: 10, max: 40, step: 1, def: 16, unit: 'px' },
+    { key: 'spinSpeed', label: '旋转周期', type: 'range', min: 0.3, max: 2, step: 0.1, def: 0.8, unit: 's' },
+  ],
+  notification: [
+    { key: 'accentBar', label: '强调条位置', type: 'select', def: 'left', options: [{ value: 'left', label: '左侧' }, { value: 'top', label: '顶部' }, { value: 'none', label: '不要强调条' }] },
+  ],
+
+  /* ---------- 操作 ---------- */
+  link: [
+    { key: 'underline', label: '下划线', type: 'select', def: 'always', options: [{ value: 'always', label: '始终显示' }, { value: 'hover', label: '悬停时显示' }, { value: 'none', label: '不显示' }] },
+  ],
+  upload: [
+    { key: 'uploadBorder', label: '虚线框样式', type: 'select', def: 'dashed', options: [{ value: 'dashed', label: '虚线框' }, { value: 'solid', label: '实线框' }, { value: 'none', label: '无边框' }] },
+  ],
+}
+
+/** 取某控件的专属选项定义（没有则空数组）。 */
+function craftExtraDefs(ctrlId) {
+  return CRAFT_CTL_EXTRAS[ctrlId] || []
+}
+
+/** 校验单个专属选项值；不合法返回 undefined。 */
+function craftNormalizeExtra(def, v) {
+  if (v === null || v === undefined) return undefined
+  if (def.type === 'range') {
+    var digits = def.step >= 1 ? 0 : 2
+    var n = craftClampNum(v, def.min, def.max, digits)
+    return n === null ? undefined : n
+  }
+  if (def.type === 'select') {
+    for (var i = 0; i < def.options.length; i++) if (def.options[i].value === v) return v
+    return undefined
+  }
+  if (def.type === 'image') {
+    var img = craftCleanImage(v)
+    return img || undefined
+  }
+  if (def.type === 'color') {
+    var hex = craftCleanHex(v)
+    return hex || undefined
+  }
+  if (def.type === 'bool') {
+    return typeof v === 'boolean' ? v : undefined
+  }
+  return undefined
+}
+
+/** 校验并归一化某控件的全部专属选项（返回对象，可能为空）。 */
+function craftNormalizeExtras(raw, ctrlId) {
+  var defs = craftExtraDefs(ctrlId)
+  var out = {}
+  if (!defs.length || !raw || typeof raw !== 'object') return out
+  for (var i = 0; i < defs.length; i++) {
+    var d = defs[i]
+    var v = craftNormalizeExtra(d, raw[d.key])
+    if (v !== undefined) out[d.key] = v
+  }
+  return out
+}
 
 /* ============================================================================
  * 1. 校验与归一化
@@ -76,7 +266,9 @@ function craftNormalizeOverride(raw, ctrl) {
   v = craftClampNum(raw.fontSize, CRAFT_CTL_FONT_SIZE[0], CRAFT_CTL_FONT_SIZE[1], 0); if (v !== null) o.fontSize = v
   v = craftCleanHex(raw.textColor); if (v) o.textColor = v
   v = craftCleanHex(raw.bgColor); if (v) o.bgColor = v
+  v = craftCleanHex(raw.borderColor); if (v) o.borderColor = v
   v = craftCleanHex(raw.accentColor); if (v) o.accentColor = v
+  if (typeof raw.shadow === 'string' && CRAFT_CTL_SHADOWS.indexOf(raw.shadow) >= 0) o.shadow = raw.shadow
   v = craftClampNum(raw.textOpacity, 0, 1, 2); if (v !== null) o.textOpacity = v
   v = craftClampNum(raw.opacity, 0, 1, 2); if (v !== null) o.opacity = v
   if (!ctrl || (ctrl.framed && ctrl.allowBgImage !== false)) {
@@ -84,6 +276,10 @@ function craftNormalizeOverride(raw, ctrl) {
   }
   if (!ctrl || ctrl.imageCapable) {
     v = craftCleanImage(raw.image); if (v) o.image = v
+  }
+  if (ctrl) {
+    var ex = craftNormalizeExtras(raw, ctrl.id)
+    for (var ek in ex) { if (Object.prototype.hasOwnProperty.call(ex, ek)) o[ek] = ex[ek] }
   }
   for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) return o }
   return null
@@ -99,7 +295,7 @@ function craftNormalizeScheme(raw, opts) {
   var kits = opts.kits || []
   var controls = opts.controls || []
   var kitIds = kits.map(function (k) { return k.id })
-  if (!kitIds.length) kitIds = ['modern', 'retro', 'minimal', 'glass', 'terminal']
+  if (!kitIds.length) kitIds = ['modern', 'retro', 'minimal', 'glass', 'terminal', 'pixel']
   function fail(msg) {
     if (strict) throw new Error(msg)
     return null
@@ -249,15 +445,22 @@ function craftSchemeFromPreset(preset) {
  * 2. 模式 → 生效字段
  * ========================================================================== */
 
-/** 按方案模式过滤控件覆盖：default → null；simple → 仅 3 项；full → 全部 */
+/** 按方案模式过滤控件覆盖：default → null；simple → 仅 3 项；full → 全部（含专属选项） */
 function craftAppliedOverride(ov, mode) {
   if (!ov || mode === 'default') return null
   var out = {}
   var has = false
-  var keys = mode === 'simple' ? ['radius', 'borderWidth', 'fontScale'] : ['radius', 'borderWidth', 'fontScale', 'fontSize', 'textColor', 'bgColor', 'accentColor', 'textOpacity', 'opacity', 'bgImage', 'image']
-  for (var i = 0; i < keys.length; i++) {
-    var k = keys[i]
-    if (ov[k] !== null && ov[k] !== undefined) { out[k] = ov[k]; has = true }
+  if (mode === 'simple') {
+    var keys = ['radius', 'borderWidth', 'fontScale']
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i]
+      if (ov[k] !== null && ov[k] !== undefined) { out[k] = ov[k]; has = true }
+    }
+    return has ? out : null
+  }
+  for (var key in ov) {
+    if (!Object.prototype.hasOwnProperty.call(ov, key)) continue
+    if (ov[key] !== null && ov[key] !== undefined) { out[key] = ov[key]; has = true }
   }
   return has ? out : null
 }
@@ -655,6 +858,245 @@ function craftSchemeThemeVarsCss(scheme, kits, scopeSel) {
   return lines.join('\n')
 }
 
+function craftChartPalette(pal, stops) {
+  if (pal === 'vivid') return 'conic-gradient(var(--lifi-accent) 0 46%, var(--lifi-accent2) 46% 68%, var(--lifi-ok) 68% 84%, var(--lifi-warn) 84% 100%)'
+  if (pal === 'mono') return 'conic-gradient(var(--lifi-accent) 0 50%, color-mix(in srgb, var(--lifi-accent) 46%, var(--lifi-surface)) 50% 78%, var(--lifi-border-strong) 78% 100%)'
+  return stops
+}
+
+/**
+ * 控件专属选项（CRAFT_CTL_EXTRAS）→ CSS。sel 已带作用域 + .lifi-ctl-<id>。
+ * 只输出用户显式设置过的项；未设置的保持基础皮肤 / 主题适配层的默认样。
+ */
+function craftControlExtraCss(ctrlId, eff, sel) {
+  var out = []
+  function has(k) { return eff[k] !== undefined && eff[k] !== null }
+  function push(suffix, decls) { if (decls && decls.length) out.push(sel + suffix + ' {\n  ' + decls.join(';\n  ') + ';\n}') }
+  function num(v) { return Math.round(v * 100) / 100 }
+  switch (ctrlId) {
+    case 'heatmap': {
+      if (has('chartBg')) push('', ['background-color: ' + eff.chartBg + ' !important'])
+      if (has('cellSize')) {
+        push('', ['grid-template-columns: repeat(5, ' + num(eff.cellSize) + 'px) !important'])
+        push(' i', ['width: ' + num(eff.cellSize) + 'px !important', 'height: ' + num(eff.cellSize) + 'px !important'])
+      }
+      if (has('cellGap')) push('', ['gap: ' + num(eff.cellGap) + 'px !important'])
+      if (has('cellShape')) {
+        if (eff.cellShape === 'square') push(' i', ['border-radius: 0 !important'])
+        else if (eff.cellShape === 'rounded') push(' i', ['border-radius: 4px !important'])
+        else if (eff.cellShape === 'circle') push(' i', ['border-radius: 50% !important'])
+        else if (eff.cellShape === 'diamond') push(' i', ['border-radius: 2px !important', 'transform: rotate(45deg) scale(.84)'])
+      }
+      if (eff.pattern === 'image' && eff.patternImage) {
+        push(' i', ['background-image: url("' + eff.patternImage.src + '") !important', 'background-size: cover !important', 'background-position: center !important', 'background-repeat: no-repeat !important'])
+      }
+      break
+    }
+    case 'bar-chart': {
+      if (has('chartBg')) push('', ['background-color: ' + eff.chartBg + ' !important'])
+      if (has('barGap')) push('', ['gap: ' + num(eff.barGap) + 'px !important'])
+      if (has('barShape')) {
+        if (eff.barShape === 'flat') push(' i', ['border-radius: 0 !important'])
+        else if (eff.barShape === 'pill') push(' i', ['border-radius: 999px 999px 0 0 !important'])
+        else push(' i', ['border-radius: 4px 4px 0 0 !important'])
+      }
+      break
+    }
+    case 'hbar-chart': {
+      if (has('barGap')) push('', ['gap: ' + num(eff.barGap) + 'px !important'])
+      if (has('barThickness')) push(' i', ['height: ' + num(eff.barThickness) + 'px !important'])
+      if (has('barShape')) {
+        if (eff.barShape === 'square') push(' i', ['border-radius: 0 !important'])
+        else if (eff.barShape === 'rounded') push(' i', ['border-radius: 4px !important'])
+        else push(' i', ['border-radius: 999px !important'])
+      }
+      break
+    }
+    case 'line-chart': {
+      if (has('chartBg')) push('', ['background-color: ' + eff.chartBg + ' !important'])
+      if (has('lineWidth')) push(' polyline', ['stroke-width: ' + num(eff.lineWidth) + ' !important'])
+      if (eff.lineStyle === 'dashed') push(' polyline', ['stroke-dasharray: 6 4 !important'])
+      else if (eff.lineStyle === 'dotted') push(' polyline', ['stroke-dasharray: 1 4 !important'])
+      else if (eff.lineStyle === 'solid') push(' polyline', ['stroke-dasharray: none !important'])
+      if (eff.lineJoin === 'miter') push(' polyline', ['stroke-linejoin: miter !important', 'stroke-linecap: square !important'])
+      else if (eff.lineJoin === 'round') push(' polyline', ['stroke-linejoin: round !important', 'stroke-linecap: round !important'])
+      if (eff.showPoints === false) push(' circle', ['display: none !important'])
+      else if (eff.showPoints === true) push(' circle', ['display: block !important'])
+      break
+    }
+    case 'area-chart': {
+      if (has('chartBg')) push('', ['background-color: ' + eff.chartBg + ' !important'])
+      if (has('lineWidth')) push(' polyline', ['stroke-width: ' + num(eff.lineWidth) + ' !important'])
+      if (eff.lineStyle === 'dashed') push(' polyline', ['stroke-dasharray: 6 4 !important'])
+      else if (eff.lineStyle === 'dotted') push(' polyline', ['stroke-dasharray: 1 4 !important'])
+      else if (eff.lineStyle === 'solid') push(' polyline', ['stroke-dasharray: none !important'])
+      if (has('areaFill')) push(' polygon', ['fill: color-mix(in srgb, var(--lifi-accent) ' + Math.round(eff.areaFill) + '%, transparent) !important'])
+      break
+    }
+    case 'pie-chart': {
+      if (has('pieSize')) push(' i', ['width: ' + num(eff.pieSize) + 'px !important', 'height: ' + num(eff.pieSize) + 'px !important'])
+      if (has('palette')) push(' i', ['background: ' + craftChartPalette(eff.palette, 'conic-gradient(var(--lifi-accent) 0 62%, var(--lifi-accent2) 62% 86%, var(--lifi-border-strong) 86% 100%)') + ' !important'])
+      break
+    }
+    case 'donut-chart': {
+      if (has('donutSize')) push(' i', ['width: ' + num(eff.donutSize) + 'px !important', 'height: ' + num(eff.donutSize) + 'px !important'])
+      if (has('donutHole')) push(' i b', ['width: ' + num(eff.donutHole) + '% !important', 'height: ' + num(eff.donutHole) + '% !important'])
+      if (has('palette')) push(' i', ['background: ' + craftChartPalette(eff.palette, 'conic-gradient(var(--lifi-accent) 0 60%, var(--lifi-accent2) 60% 80%, var(--lifi-border-strong) 80% 100%)') + ' !important'])
+      break
+    }
+    case 'gauge': {
+      if (has('gaugeWidth')) push(' path', ['stroke-width: ' + num(eff.gaugeWidth) + ' !important'])
+      if (eff.gaugeCap === 'flat') push(' path', ['stroke-linecap: butt !important'])
+      else if (eff.gaugeCap === 'round') push(' path', ['stroke-linecap: round !important'])
+      break
+    }
+    case 'sparkline': {
+      if (has('sparkWidth')) push(' polyline', ['stroke-width: ' + num(eff.sparkWidth) + ' !important'])
+      if (eff.sparkJoin === 'miter') push(' polyline', ['stroke-linejoin: miter !important', 'stroke-linecap: square !important'])
+      else if (eff.sparkJoin === 'round') push(' polyline', ['stroke-linejoin: round !important', 'stroke-linecap: round !important'])
+      break
+    }
+    case 'progress-linear': {
+      if (has('barThickness')) push(' .track', ['height: ' + num(eff.barThickness) + 'px !important'])
+      if (eff.barCap === 'square') push(' .track', ['border-radius: 0 !important'])
+      if (eff.barCap === 'square') push(' .track i', ['border-radius: 0 !important'])
+      else if (eff.barCap === 'round') push(' .track i', ['border-radius: 999px !important'])
+      break
+    }
+    case 'progress-circle': {
+      if (has('ringSize')) {
+        push(' .ring', ['width: ' + num(eff.ringSize) + 'px !important', 'height: ' + num(eff.ringSize) + 'px !important'])
+        var inner = Math.round(eff.ringSize * 0.75)
+        push(' .ring b', ['width: ' + inner + 'px !important', 'height: ' + inner + 'px !important'])
+      }
+      if (eff.ringShape === 'square') {
+        push(' .ring', ['border-radius: 0 !important'])
+        push(' .ring b', ['border-radius: 0 !important'])
+      } else if (eff.ringShape === 'circle') {
+        push(' .ring', ['border-radius: 50% !important'])
+        push(' .ring b', ['border-radius: 50% !important'])
+      }
+      break
+    }
+    case 'slider':
+    case 'range-slider': {
+      if (has('trackHeight')) push(' .track', ['height: ' + num(eff.trackHeight) + 'px !important'])
+      var thumb = has('thumbSize') ? eff.thumbSize : null
+      if (thumb) {
+        var half = num(thumb / 2)
+        push(' .track b', ['width: ' + num(thumb) + 'px !important', 'height: ' + num(thumb) + 'px !important', 'margin: -' + half + 'px 0 0 -' + half + 'px !important'])
+      }
+      if (eff.thumbShape === 'square') push(' .track b', ['border-radius: 3px !important'])
+      else if (eff.thumbShape === 'diamond') push(' .track b', ['border-radius: 2px !important', 'transform: rotate(45deg)'])
+      else if (eff.thumbShape === 'circle') push(' .track b', ['border-radius: 50% !important'])
+      break
+    }
+    case 'switch': {
+      var W = has('trackW') ? eff.trackW : 40
+      var H = has('trackH') ? eff.trackH : 22
+      if (has('trackW')) push('', ['width: ' + num(W) + 'px !important'])
+      if (has('trackH')) push('', ['height: ' + num(H) + 'px !important'])
+      if (has('trackW') || has('trackH')) {
+        var knob = Math.max(6, H - 4)
+        push(' i', ['width: ' + num(knob) + 'px !important', 'height: ' + num(knob) + 'px !important'])
+        push('.is-on i', ['transform: translateX(' + num(Math.max(0, W - H)) + 'px) !important'])
+      }
+      if (eff.knobShape === 'square') push(' i', ['border-radius: 2px !important'])
+      else if (eff.knobShape === 'circle') push(' i', ['border-radius: 50% !important'])
+      break
+    }
+    case 'checkbox': {
+      if (has('boxSize')) push(' i', ['width: ' + num(eff.boxSize) + 'px !important', 'height: ' + num(eff.boxSize) + 'px !important'])
+      if (eff.boxShape === 'square') push(' i', ['border-radius: 0 !important'])
+      else if (eff.boxShape === 'circle') push(' i', ['border-radius: 50% !important'])
+      else if (eff.boxShape === 'rounded') push(' i', ['border-radius: 4px !important'])
+      break
+    }
+    case 'radio': {
+      if (has('boxSize')) push(' i', ['width: ' + num(eff.boxSize) + 'px !important', 'height: ' + num(eff.boxSize) + 'px !important'])
+      break
+    }
+    case 'avatar': {
+      if (eff.avatarShape === 'rounded') push('', ['border-radius: 12px !important'])
+      else if (eff.avatarShape === 'square') push('', ['border-radius: 4px !important'])
+      else if (eff.avatarShape === 'circle') push('', ['border-radius: 50% !important'])
+      if (has('avatarSize')) push('', ['width: ' + num(eff.avatarSize) + 'px !important', 'height: ' + num(eff.avatarSize) + 'px !important'])
+      break
+    }
+    case 'tabs': {
+      if (eff.tabStyle === 'pill') push(' button.is-active', ['background: var(--lifi-accent) !important', 'color: var(--lifi-on-accent) !important', 'border-bottom-color: transparent !important', 'border-radius: var(--lifi-radius-sm) !important'])
+      else if (eff.tabStyle === 'block') push(' button.is-active', ['border-bottom-width: 3px !important'])
+      break
+    }
+    case 'table': {
+      if (eff.tableDensity === 'compact') { push(' th', ['padding: 4px 8px !important']); push(' td', ['padding: 4px 8px !important']) }
+      else if (eff.tableDensity === 'roomy') { push(' th', ['padding: 11px 14px !important']); push(' td', ['padding: 11px 14px !important']) }
+      if (eff.zebra === true) push(' tbody tr:nth-child(even) td', ['background: var(--lifi-surface2) !important'])
+      break
+    }
+    case 'steps': {
+      if (eff.stepShape === 'square') push(' i', ['border-radius: 4px !important'])
+      else if (eff.stepShape === 'circle') push(' i', ['border-radius: 50% !important'])
+      if (has('stepSize')) push(' i', ['width: ' + num(eff.stepSize) + 'px !important', 'height: ' + num(eff.stepSize) + 'px !important'])
+      break
+    }
+    case 'timeline': {
+      var ds = has('dotSize') ? eff.dotSize : 8
+      var lw = has('lineWidth') ? eff.lineWidth : 1
+      if (has('dotSize')) push(' div i', ['width: ' + num(ds) + 'px !important', 'height: ' + num(ds) + 'px !important'])
+      if (has('lineWidth')) push(' div::before', ['width: ' + num(lw) + 'px !important'])
+      if (has('lineWidth') || has('dotSize')) push(' div::before', ['left: ' + Math.max(0, Math.round((ds - lw) / 2)) + 'px !important'])
+      if (eff.dotShape === 'square') push(' div i', ['border-radius: 1px !important'])
+      else if (eff.dotShape === 'circle') push(' div i', ['border-radius: 50% !important'])
+      break
+    }
+    case 'divider': {
+      var lt = has('lineThickness') ? eff.lineThickness : 1
+      if (eff.lineStyle === 'dashed') push(' i', ['height: ' + num(lt) + 'px !important', 'background: repeating-linear-gradient(90deg, var(--lifi-border) 0 8px, transparent 8px 14px) !important'])
+      else if (eff.lineStyle === 'dotted') push(' i', ['height: ' + num(lt) + 'px !important', 'background: repeating-linear-gradient(90deg, var(--lifi-border) 0 2px, transparent 2px 6px) !important'])
+      else if (eff.lineStyle === 'solid') push(' i', ['height: ' + num(lt) + 'px !important', 'background: var(--lifi-border) !important'])
+      break
+    }
+    case 'carousel': {
+      if (has('slideHeight')) push(' .slide', ['height: ' + num(eff.slideHeight) + 'px !important'])
+      if (eff.dotShape === 'square') push(' .dots i', ['border-radius: 2px !important'])
+      if (eff.dotShape === 'square') push(' .dots i.is-active', ['border-radius: 2px !important'])
+      else if (eff.dotShape === 'circle') push(' .dots i', ['border-radius: 50% !important'])
+      break
+    }
+    case 'skeleton': {
+      if (eff.skelSpeed === 'slow') push(' i', ['animation-duration: 2.4s !important'])
+      else if (eff.skelSpeed === 'fast') push(' i', ['animation-duration: .7s !important'])
+      else if (eff.skelSpeed === 'off') push(' i', ['animation: none !important'])
+      break
+    }
+    case 'loading': {
+      if (has('spinSize')) push(' .spin', ['width: ' + num(eff.spinSize) + 'px !important', 'height: ' + num(eff.spinSize) + 'px !important'])
+      if (has('spinSpeed')) push(' .spin', ['animation-duration: ' + num(eff.spinSpeed) + 's !important'])
+      break
+    }
+    case 'notification': {
+      if (eff.accentBar === 'top') push('', ['border-left: var(--lifi-border-width) solid var(--lifi-border) !important', 'border-top: 3px solid var(--lifi-accent) !important'])
+      else if (eff.accentBar === 'none') push('', ['border-left: var(--lifi-border-width) solid var(--lifi-border) !important'])
+      else if (eff.accentBar === 'left') push('', ['border-left: 3px solid var(--lifi-accent) !important'])
+      break
+    }
+    case 'link': {
+      if (eff.underline === 'hover') { push('', ['text-decoration: none !important']); push(':hover', ['text-decoration: underline !important']) }
+      else if (eff.underline === 'none') push('', ['text-decoration: none !important'])
+      else if (eff.underline === 'always') push('', ['text-decoration: underline !important'])
+      break
+    }
+    case 'upload': {
+      if (eff.uploadBorder === 'solid') push('', ['border-style: solid !important'])
+      else if (eff.uploadBorder === 'none') push('', ['border-style: none !important'])
+      else if (eff.uploadBorder === 'dashed') push('', ['border-style: dashed !important'])
+      break
+    }
+  }
+  return out.join('\n')
+}
+
 /** 控件级覆盖 CSS；作用域 scopeSel（默认 [data-lifi-skin]） */
 function craftControlOverrideCss(scheme, controls, scopeSel) {
   var scope = scopeSel || '[data-lifi-skin]'
@@ -672,6 +1114,12 @@ function craftControlOverrideCss(scheme, controls, scopeSel) {
     var decl = []
     if (eff.radius !== undefined) decl.push('border-radius: ' + eff.radius + 'px !important')
     if (eff.borderWidth !== undefined) decl.push('border-width: ' + eff.borderWidth + 'px !important')
+    if (eff.borderColor !== undefined) decl.push('border-color: ' + eff.borderColor + ' !important')
+    if (eff.shadow !== undefined) {
+      if (eff.shadow === 'none') decl.push('box-shadow: none !important')
+      else if (eff.shadow === 'soft') decl.push('box-shadow: 0 8px 24px -10px rgba(0,0,0,.32) !important')
+      else if (eff.shadow === 'hard') decl.push('box-shadow: 3px 3px 0 var(--lifi-border-strong) !important')
+    }
     var fsize = null
     if (eff.fontSize !== undefined) fsize = eff.fontSize + 'px'
     else if (eff.fontScale !== undefined) fsize = Math.round(13 * eff.fontScale * 100) / 100 + 'px'
@@ -699,6 +1147,8 @@ function craftControlOverrideCss(scheme, controls, scopeSel) {
     if (eff.image) {
       out.push(sel + ' .lifi-ctl-img {\n  display: block !important;\n  background-image: url("' + eff.image.src + '") !important;\n  background-size: ' + eff.image.fit + ' !important;\n  background-position: center !important;\n  background-repeat: no-repeat !important;\n}')
     }
+    var extra = craftControlExtraCss(ctrl.id, eff, sel)
+    if (extra) out.push(extra)
   }
   return out.join('\n')
 }
@@ -721,18 +1171,22 @@ function craftRuntimeSkinCss(workshopOrScheme, kits, controls, opts) {
   var tv = craftSchemeThemeVarsCss(scheme, kits, scope)
   if (tv) parts.push(tv)
   parts.push(craftControlsBaseCss(scope))
+  var ad = craftThemeControlsCss(scheme.baseStyleId, scope)
+  if (ad) parts.push('/* theme control adapter: ' + scheme.baseStyleId + ' */\n' + ad)
   var ov = craftControlOverrideCss(scheme, controls, scope)
   if (ov) parts.push(ov)
   return parts.join('\n\n')
 }
 
-/** 写进脚手架 controls.css 的内容：以 `.prefix` 为作用域的 主题覆盖 + 基础皮肤 + 控件级覆盖 */
+/** 写进脚手架 controls.css 的内容：以 `.prefix` 为作用域的 主题覆盖 + 基础皮肤 + 主题控件适配 + 控件级覆盖 */
 function craftScaffoldControlsCss(scheme, kits, controls, prefix) {
   var root = '.' + prefix
   var parts = []
   var tv = craftSchemeThemeVarsCss(scheme, kits, root)
   if (tv) parts.push('/* theme-level overrides from the active scheme */\n' + tv)
   parts.push('/* control base skin (lifi-ctl-* vocabulary) */\n' + craftControlsBaseCss(root))
+  var ad = craftThemeControlsCss(scheme.baseStyleId, root)
+  if (ad) parts.push('/* theme control adapter (' + scheme.baseStyleId + '): every control styled for this theme */\n' + ad)
   var ov = craftControlOverrideCss(scheme, controls, root)
   if (ov) parts.push('/* per-control overrides from the active scheme */\n' + ov)
   return parts.join('\n\n')
@@ -768,6 +1222,8 @@ function craftSchemeSummary(scheme, controls, kits) {
     var bits = []
     if (eff.radius !== undefined) bits.push('圆角 ' + eff.radius + 'px')
     if (eff.borderWidth !== undefined) bits.push('边框 ' + eff.borderWidth + 'px')
+    if (eff.borderColor !== undefined) bits.push('边框色 ' + eff.borderColor)
+    if (eff.shadow !== undefined) bits.push('阴影 ' + (eff.shadow === 'none' ? '无' : eff.shadow === 'soft' ? '柔和' : '硬投影'))
     if (eff.fontScale !== undefined) bits.push('字体 ×' + eff.fontScale)
     if (eff.fontSize !== undefined) bits.push('字号 ' + eff.fontSize + 'px')
     if (eff.textColor !== undefined) bits.push('文字 ' + eff.textColor)
@@ -777,6 +1233,20 @@ function craftSchemeSummary(scheme, controls, kits) {
     if (eff.opacity !== undefined) bits.push('整体透明度 ' + eff.opacity)
     if (eff.bgImage) bits.push('背景图（' + eff.bgImage.fit + '）')
     if (eff.image) bits.push('图片（' + eff.image.fit + '）')
+    var exDefs = craftExtraDefs(ctrl.id)
+    for (var d = 0; d < exDefs.length; d++) {
+      var dv = eff[exDefs[d].key]
+      if (dv === undefined || dv === null) continue
+      var label = exDefs[d].label + ' '
+      if (exDefs[d].type === 'image') label += '图片'
+      else if (exDefs[d].type === 'bool') label += dv ? '开' : '关'
+      else if (exDefs[d].type === 'select') {
+        var shown = dv
+        for (var q = 0; q < exDefs[d].options.length; q++) if (exDefs[d].options[q].value === dv) shown = exDefs[d].options[q].label
+        label += shown
+      } else label += dv + (exDefs[d].unit || '')
+      bits.push(label)
+    }
     names.push(ctrl.id + '（' + ctrl.name + '）：' + bits.join('、'))
   }
   if (scheme.mode === 'default') {

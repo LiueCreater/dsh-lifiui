@@ -1,6 +1,6 @@
 ---
 name: dsh-lifiui
-description: 为 DeepSeek Harness（dsh）制作或修改插件时的 UI、控件与交互规范。提供插件形态决策树、双面插件（宿主 Node + 客户端浏览器）解剖、客户端插槽速查、五套主题（现代/复古/简洁/玻璃拟态/终端极客）的 token 表、80 个控件的皮肤目录与用户方案（插件默认/简单自定义/完全自定义/创意工坊）、样式接口（data-lifi-skin + lifi-ctl-* 类名自动同步用户自定义）、交互规范、自检清单与脚手架生成方法。用于任何涉及 dsh 插件、插件设置页、插件 UI、插件控件、插件交互逻辑、插件打包与安装的任务。
+description: 为 DeepSeek Harness（dsh）制作或修改插件时的 UI、控件与交互规范。提供插件形态决策树、双面插件（宿主 Node + 客户端浏览器）解剖、客户端插槽速查、六套主题（现代/复古/简洁/玻璃拟态/终端极客/像素风）的 token 表与主题 × 控件适配层、80 个控件的皮肤目录与用户方案（插件默认/简单自定义/完全自定义含控件专属选项/创意工坊）、样式接口（data-lifi-skin + lifi-ctl-* 类名自动同步用户自定义）、交互规范、自检清单与脚手架生成方法。用于任何涉及 dsh 插件、插件设置页、插件 UI、插件控件、插件交互逻辑、插件打包与安装的任务。
 whenToUse: 当用户要求为 DeepSeek Harness（dsh）制作/修改插件、插件页面、设置页、插件 UI 或交互逻辑，询问 DSH 插件怎么写、怎么选风格、怎么用用户的主题/控件方案、怎么声明样式接口、怎么注册插槽、怎么打包安装，或要把一个想法做成 dsh 插件时加载。AnTools Harness（antools）插件不适用本技能。
 ---
 
@@ -19,21 +19,21 @@ whenToUse: 当用户要求为 DeepSeek Harness（dsh）制作/修改插件、插
 | 返回字段 | 含义 | 你该怎么做 |
 | --- | --- | --- |
 | `name` / `mode` | 启用方案名与模式 | 回复里写明「按你的方案『X』（模式）」 |
-| `baseStyleId` | 主题 id（modern/retro/minimal/glass/terminal） | `lifiui_scaffold` **不传 `style`** 即自动套用；传了就按你传的走 |
+| `baseStyleId` | 主题 id（modern/retro/minimal/glass/terminal/pixel） | `lifiui_scaffold` **不传 `style`** 即自动套用；传了就按你传的走 |
 | `accent` / `radiusScale` / `density` | 主题级调参（**任何模式都生效**） | 写进 `tokens.css`；密度在 padding/gap 上按倍率换算 |
 | `borderScale` / `fontScale` | 方案级边框/字体倍率（simple/full 生效） | 已由 `config.ctlOverrides` / 运行时 CSS 处理，不要手写 |
 | `surfaceColor` / `bgColor` / `textColor` / `bgImage` | 页面级扩展色与背景图（full 生效） | 已同步进方案；`client.js` 根元素带 `data-lifi-skin` 就会生效 |
-| `controls` | 每个控件的覆盖（`{button:{radius:24,...}}`） | 生成 `controls.css` + `.lifi-ctl-*` 类名；**不要覆盖这些类名的外观** |
+| `controls` | 每个控件的覆盖（`{button:{radius:24,shadow:'hard'}, heatmap:{pattern:'image',cellShape:'circle'}, ...}`：通用项 + 专属选项，见 `references/control-catalog.md` 的专属选项表） | 生成 `controls.css` + `.lifi-ctl-*` 类名；**不要覆盖这些类名的外观**；专属选项只影响对应控件 |
 
 **铁律**：
-1. 用户有启用方案且没有明确说「换风格 / 不要方案」→ **一律按方案走**，不要在五套主题里重新让用户选，也不要「美化」回主题默认值。
+1. 用户有启用方案且没有明确说「换风格 / 不要方案」→ **一律按方案走**，不要在六套主题里重新让用户选，也不要「美化」回主题默认值。
 2. 用户方案里定好的圆角 / 配色 / 控件样式，不要在插件自己的 CSS 里写死（`border-radius: 8px`、`#7c3aed` 之类）；外观交给我们给的 token 与 `.lifi-ctl-*` 类，插件只写布局（宽高、间距、flex/grid）。
 3. 页面上每个可见控件都挂 `lifi-ctl lifi-ctl-<id>` 类名，并在页面根节点加 `data-lifi-skin`；这样用户在工坊**再次保存新自定义后，已装好的插件会自动同步新样式**（无需重装、无需改代码）。写法见 `references/style-interface.md`。
-4. 用户的方案只改外观（颜色/圆角/字号/透明度/背景图/图片），不改你的布局与文案；`插件默认` 模式下控件覆盖不生效，只保留主题级调参。
+4. 用户的方案只改外观（颜色/圆角/字号/透明度/阴影/背景图/图片/控件专属选项），不改你的布局与文案；`插件默认` 模式下控件覆盖不生效，只保留主题级调参；专属选项只在 `完全自定义` 生效。
 
 ## 1. 配套工具（宿主装了本插件时可用）
 
-- `lifiui_kit`：`part=overview|tokens|rules|checklist|slots|snippets|preset|scheme|controls|skin|all`，`style=modern|retro|minimal|glass|terminal|all`。
+- `lifiui_kit`：`part=overview|tokens|rules|checklist|slots|snippets|preset|scheme|controls|skin|all`，`style=modern|retro|minimal|glass|terminal|pixel|all`。
   - 写代码前：`part='scheme'`（看启用方案）→ `part='tokens'`（不传 style 自动用方案主题与主色/圆角）→ `part='controls'`（命中的 `.lifi-ctl-*` 类名与控件覆盖摘要）→ `part='skin'`（样式接口写法）→ `part='rules'` / `'checklist'`。
   - 不确定插槽名时 `part='slots'`。
 - `lifiui_scaffold`：`targetDir`（必填）、`packageName`、`displayName`、`pageTitle`、`style`（缺省=用户方案主题，没有方案才 modern；**传了与方案不同的 style 则不套方案**）、`withHostTool`、`dryRun`。
@@ -65,7 +65,7 @@ whenToUse: 当用户要求为 DeepSeek Harness（dsh）制作/修改插件、插
 
 ### 第 2 步 · 用用户方案（没有方案才让用户选主题）
 **先查方案**（`lifiui_kit(part='scheme')`）：有启用方案、且用户没说要换 → 直接按方案走，并在回复里说明「按你的方案：主题 X · 主色 Y · 圆角 ×a · 密度 ×b · 控件覆盖 N 项（模式）」。
-- 用户说「换风格 / 重新选」或没有方案时，才给 2–3 个候选让他选。五套主题（详见 `references/ui-styles.md`，实时看效果用「设置 → 插件工坊 → 风格范本」或 `assets/preview/<style>.html`）：
+- 用户说「换风格 / 重新选」或没有方案时，才给 2–3 个候选让他选。六套主题（详见 `references/ui-styles.md`，实时看效果用「设置 → 插件工坊 → 风格范本」或 `assets/preview/<style>.html`；任一控件在每套主题下都有该主题专属观感，由主题适配层 `craftThemeControlsCss` 自动带上）：
 
 | id | 名称 | 一句话 | 适合 |
 | --- | --- | --- | --- |
@@ -73,7 +73,8 @@ whenToUse: 当用户要求为 DeepSeek Harness（dsh）制作/修改插件、插
 | `retro` | 复古风 | 米黄纸感、硬阴影、衬线标题、大写标签 | 阅读/笔记、档案收藏、有故事感的小工具 |
 | `minimal` | 简洁风 | 黑白灰、细描边、高留白、无阴影 | 文本处理、效率工具、长时间专注界面 |
 | `glass` | 玻璃拟态 | 半透明磨砂卡片浮在渐变光晕上 | 桌面小组件、外观/主题类插件、展示型面板 |
-| `terminal` | 终端极客 | 全等宽、扫描线、荧光绿、直角描边 | 开发/调试工具、日志监控、命令行增强 |
+| `terminal` | 终端极客 | 全等宽、扫描线、荧光绿、直角描边、`[ ]` 方括号按钮 | 开发/调试工具、日志监控、命令行增强 |
+| `pixel` | 像素风（v0.5.0） | 零圆角、2px 描边、3px 阶梯硬投影、按下位移一格、等宽像素字、网格底 | 游戏化插件、街机/掌机气质、轻松有趣的工具 |
 
 定了主题后**全程只用该主题的 token**，不要混搭。用户对控件的自定义一律通过 `.lifi-ctl-*` 类承接，不要另起一套样式。
 
@@ -124,7 +125,7 @@ dsh-my-plugin/
 | 必须 | 禁止 |
 | --- | --- |
 | 开工先读用户方案；有启用方案且未要求换风格时按方案（主题 + 主色 + 圆角 + 密度 + 控件覆盖）生成，并在回复里说明 | 忽略用户方案擅自换回主题默认；不说明就悄悄换掉用户的调参 |
-| 页面根元素带 `data-lifi-skin`，控件挂 `lifi-ctl lifi-ctl-*` 类 | 给 `.lifi-ctl-*` 写死颜色/圆角/字号/边框；绕开类名自己画按钮 |
+| 页面根元素带 `data-lifi-skin`，控件挂 `lifi-ctl lifi-ctl-*` 类 | 给 `.lifi-ctl-*` 写死颜色/圆角/字号/边框/阴影；绕开类名自己画按钮；图表类控件自画点阵而不留 `.lifi-ctl-heatmap i` 格子（会丢掉图片点阵能力） |
 | 所有样式限定在自己的前缀类（如 `.dsh-my-plugin-*`）下 | `body{}`、`*{}`、`button{}` 等全局选择器；覆盖 `--dsw-*` 变量 |
 | 颜色/圆角/阴影/动效全部走 `--lifi-*` token，浅深两套 | 散落的魔法色值；只做一套主题；`filter: invert` 糊弄深色 |
 | 用 `ctx.effect` 登记样式标签、定时器、监听器、AbortController 的清理 | `apply` 里裸写 `setInterval` / `addEventListener` / `document.body.appendChild` |
@@ -165,14 +166,14 @@ dsh web --port 0 --no-open                             # 起服务，看启动�
 | 文件 | 内容 |
 | --- | --- |
 | `references/style-interface.md` | **样式接口**：`data-lifi-skin` 声明式接入、`lifi-ctl-*` 类名、`window.LifiUI` JS API、`/skin.css` `/skin.json`、热同步机制、四种模式的生效范围、接入检查表 |
-| `references/control-catalog.md` | 控件目录（80 个 / 7 组，自动生成）：id、类名、用途、是否支持底色/背景图/换图 |
+| `references/control-catalog.md` | 控件目录（80 个 / 7 组，自动生成）：id、类名、用途、是否支持底色/背景图/换图、专属选项（28 个控件 66 项）与覆盖字段 |
 | `references/plugin-anatomy.md` | 包清单、组合包 / bundle / 行、宿主半与客户端半的完整契约、常见报错对照 |
 | `references/slots-and-services.md` | 客户端插槽清单与注册签名、宿主服务（tools / skills / webServer / fs / logger）、路由守卫写法 |
-| `references/ui-styles.md` | 五套主题的设计要点、token 对照表、控件皮肤与四种模式（插件默认/简单自定义/完全自定义/创意工坊） |
+| `references/ui-styles.md` | 六套主题的设计要点、token 对照表、主题 × 控件适配层、控件专属选项与四种模式（插件默认/简单自定义/完全自定义/创意工坊） |
 | `references/interaction-spec.md` | 交互规范全文（状态、反馈、输入、键盘可访问性、隔离）+ 文案示例 |
 | `references/checklists.md` | 自检清单全文（A/B/C/D 四组） |
-| `assets/preview/<style>.html` | 五套主题的独立单文件工坊预览（零外链，可直接打开） |
-| `assets/tokens/<style>.css` | 五套主题的 tokens.css |
+| `assets/preview/<style>.html` | 六套主题的独立单文件工坊预览（零外链，可直接打开） |
+| `assets/tokens/<style>.css` | 六套主题的 tokens.css |
 | `assets/scaffold/client.js` · `index.js` | 最小客户端 / 宿主骨架 |
 
 ## 6. 交付话术模板（给用户的收尾）

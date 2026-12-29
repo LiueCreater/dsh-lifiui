@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.5.0] — 2026-12-29
+
+**主题：新增第 6 套「像素风」主题；80 个控件全部适配 6 套主题（主题级控件适配层）；完全自定义为不同控件开放专属选项（28 个控件 / 66 项），并重排为 5 级分区。**
+
+### 新增
+
+- **像素风主题 `pixel`（第 6 套）**：`lib/kits.js` 新增 `FONT_PIXEL`、`RADIUS_PRESETS.pixel`、token（浅色主色 `#2e7d32` / 深色主色 `#ffd23f` + 青蓝强调 `#4fe3ff`，默认深色）；零圆角、2px 描边、3px 阶梯硬投影、按下位移一格、等宽像素字、1px 网格底图、`steps(2,end)` 步进动效。
+- **主题 × 控件适配层**：新文件 `src/theme-adapters.js`（构建时拼在 `src/skin-core.js` 之后），导出 `CRAFT_THEME_CTRL_CSS`、`CRAFT_THEME_PREVIEW_CSS`、`craftThemeControlsCss(styleId, scope)`、`craftThemePreviewCss(styleId, scope)`。
+  - 每套主题一条覆盖全部 80 控件的打底规则 + 数十条具体控件规则，6 套观感各异：现代=主色渐变 + 悬停浮起 + 聚焦光晕；极简=去阴影、1px 描边、主按钮反色、直角细轨滑块；复古=墨边 + 硬投影、悬停抬起、按下落格、输入框内凹槽；玻璃=毛玻璃 + 顶部高光 + 渐变发光按钮；终端=等宽、`[ ]` 方括号按钮、方块选择器、虚线分隔、字符刻度条；像素=2px 描边 + 3px/4px 阶梯投影、按下位移、方块开关 / 单选 / 热力图 / 直角饼环。
+  - 接入点：`craftRuntimeSkinCss`（运行时皮肤，声明 `data-lifi-skin` 的插件自动获得）、`craftScaffoldControlsCss`（脚手架 `controls.css`）、工坊 `studio.css`（预览区 `.lifi[data-preview][data-style="<id>"]` 的控件适配 + `.lifi-s-*` 小样适配）、控件定制舞台 `syncCtlPreviewSkin`（`#lifi-ctl-stage`）。顺序：基础皮肤 → 主题适配层 → 用户控件级覆盖（覆盖永远在后，用户自定义优先）。
+- **控件专属选项注册表 `CRAFT_CTL_EXTRAS`**（`src/skin-core.js`）：28 个控件共 66 项，如
+  - `heatmap`：`pattern`（纯色点阵 / **图片点阵**）、`patternImage`（每个点铺图片，按 1:1 裁剪）、`cellShape`（圆角/方形/圆形/菱形）、`cellSize`、`cellGap`、`chartBg`；
+  - 图表：`bar-chart`（柱体形状 / 柱间距 / 底色）、`hbar-chart`（条体形状 / 粗细 / 间距）、`line-chart`（线宽 / 线型 / 拐角端点 / 是否显示数据点 / 底色）、`area-chart`（线宽 / 线型 / 面积填充 / 底色）、`pie-chart` / `donut-chart`（直径 / 内环 / 配色方案：主题三色·鲜明四色·同色阶）、`gauge`（弧线粗细 / 端点）、`sparkline`（线宽 / 拐角）；
+  - 进度与滑块：`progress-linear`（粗细 / 端头）、`progress-circle`（直径 / 环形状）、`slider` / `range-slider`（轨道粗细 / 滑块大小 / 滑块形状）；
+  - 选择：`switch`（轨道宽高 / 拨钮形状，位移自动推算）、`checkbox`（大小 / 形状）、`radio`（大小）；
+  - 容器与展示：`avatar`（形状 / 尺寸）、`tabs`（下划线 / 主色药丸 / 粗底线）、`table`（密度 / 斑马纹）、`steps`（序号形状 / 大小）、`timeline`（轴线粗细 / 节点大小 / 形状）、`divider`（粗细 / 实线·虚线·点线）、`carousel`（高度 / 指示点形状）；
+  - 反馈与操作：`skeleton`（闪烁速度 / 关闭动效）、`loading`（加载圈大小 / 周期）、`notification`（强调条位置）、`link`（下划线：始终/悬停/无）、`upload`（虚线框/实线框/无边框）。
+  - 选型逻辑：`dependsOn` 用 `when: { key, value }`（如 `patternImage` 仅在 `pattern=image` 时显示与生效）；值校验 `craftNormalizeExtras`（range 钳制、select 白名单、image 走 `craftCleanImage`、color 走 `craftCleanHex`、bool 布尔）；CSS 生成 `craftControlExtraCss`。
+- **通用控件字段扩展**：完全自定义新增 `borderColor`（hex）、`shadow`（`none` / `soft` / `hard`，硬投影 `3px 3px 0 var(--lifi-border-strong)`）；`craftAppliedOverride` 的 full 分支改为遍历全部非空键（不再遗漏新字段）。
+- **工坊控件编辑器分级（完全自定义）**：① 基础尺寸（圆角 / 边框厚度 / 字体等比 / 控件内字号）② `控件名` 专属样式（仅该控件有专属选项时出现，带项数徽标；条件字段随选项联动显示）③ 颜色与透明（文字色 / 文字透明度 / 主色 / 整体透明度 / 边框颜色 / 底色）④ 阴影（自动 / 无 / 柔和 / 硬投影）⑤ 图片与背景（背景图 4:3、控件图片 1:1、点阵图片 1:1）。简单自定义保持 3 项并提示可解锁内容。控件目录为有专属选项的控件加「专N」徽标；「套用到全部控件」只复制通用项并跳过专属选项与不适用字段；摘要文本 `craftSchemeSummary` 同步输出新字段与专属选项。
+- 内置精选新增「掌机 LCD」（像素风浅色 full 示例：方形点阵热力图、表格斑马纹、硬投影、方开关），「像素街机」改用 `pixel` 主题（共 8 套）。
+- 文档：README / DESIGN / CHANGELOG / SKILL.md / `references/ui-styles.md` / `references/style-interface.md` / 自动生成的 `references/control-catalog.md`（新增专属选项表、新字段说明、主题适配层说明）。
+
+### 导出与接口
+
+- `lib/skin.js` / `lib/scaffold.js` 新增导出：`CRAFT_CTL_EXTRAS`、`CRAFT_CTL_IDS`、`CRAFT_THEME_CTRL_CSS`、`CRAFT_THEME_PREVIEW_CSS`、`CRAFT_CTL_SHADOWS`、`craftExtraDefs`、`craftNormalizeExtra`、`craftNormalizeExtras`、`craftControlExtraCss`、`craftThemeControlsCss`、`craftThemePreviewCss`。
+- 工坊 `DATA.controls.list` 每项带 `extras`，`DATA.controlExtras` 为整张注册表。
+
+### 已知限制
+
+- 专属选项仅在完全自定义（`mode: "full"`）生效；简单自定义 / 插件默认不输出。
+- 图表类控件仍为无框控件：不提供底色与背景图（由 `chartBg` 等专属选项替代）。
+
 ## [0.4.0] — 2026-12-25
 
 **主题：包名由 `dsh-plugin-craft` 改为 `dsh-lifiui`（品牌 LiFi UI），并做好 GitHub / npm / awesome-dsh-plugin 发布准备。**（v0.3.0 从未公开发布，因此本文件历史条目按新名称统一改写，不保留旧名双轨。）

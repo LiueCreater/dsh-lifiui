@@ -1,0 +1,88 @@
+/* dsh-lifiui · pixel (像素风 / Pixel) · each color contrast-checked */
+.lifi[data-style="pixel"][data-theme="light"] {
+  --lifi-font-sans: "Zpix", "Fusion Pixel 12px Proportional SC", "Fusion Pixel 10px Proportional SC", "Silkscreen", "Press Start 2P", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  --lifi-font-display: "Zpix", "Fusion Pixel 12px Proportional SC", "Fusion Pixel 10px Proportional SC", "Silkscreen", "Press Start 2P", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  --lifi-font-mono: "Zpix", "Fusion Pixel 12px Proportional SC", "Fusion Pixel 10px Proportional SC", "Silkscreen", "Press Start 2P", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  --lifi-radius-sm: 0px;
+  --lifi-radius-md: 0px;
+  --lifi-radius-lg: 0px;
+  --lifi-radius-xl: 0px;
+  --lifi-control-h: 38px;
+  --lifi-heading-weight: 800;
+  --lifi-border-width: 2px;
+  --lifi-label-transform: uppercase;
+  --lifi-label-tracking: .08em;
+  --lifi-motion-ms: 90ms;
+  --lifi-motion-ease: steps(2, end);
+  --lifi-bg: #e7efd8;
+  --lifi-bg-image: linear-gradient(rgba(47,74,38,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(47,74,38,.07) 1px, transparent 1px);
+  --lifi-bg-size: 16px 16px;
+  --lifi-surface: #f7fbe6;
+  --lifi-surface2: #dce6c2;
+  --lifi-border: #7d9b63;
+  --lifi-border-strong: #2f4a26;
+  --lifi-text: #14240f;
+  --lifi-text2: #3c5631;
+  --lifi-text3: #566f4a;
+  --lifi-accent: #2e7d32;
+  --lifi-accent2: #c2571a;
+  --lifi-on-accent: #ffffff;
+  --lifi-ok: #2f6b2a;
+  --lifi-ok-bg: #cee6bd;
+  --lifi-warn: #7a5100;
+  --lifi-warn-bg: #f5e0a8;
+  --lifi-danger: #b3261e;
+  --lifi-danger-bg: #f3cbc4;
+  --lifi-shadow-sm: 2px 2px 0 #2f4a26;
+  --lifi-shadow-md: 4px 4px 0 #2f4a26;
+  --lifi-shadow-lg: 6px 6px 0 #2f4a26;
+  --lifi-surface-blur: none;
+  --lifi-focus-ring: 0 0 0 2px #f7fbe6, 0 0 0 4px #2e7d32;
+}
+.lifi[data-style="pixel"][data-theme="dark"] {
+  --lifi-font-sans: "Zpix", "Fusion Pixel 12px Proportional SC", "Fusion Pixel 10px Proportional SC", "Silkscreen", "Press Start 2P", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  --lifi-font-display: "Zpix", "Fusion Pixel 12px Proportional SC", "Fusion Pixel 10px Proportional SC", "Silkscreen", "Press Start 2P", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  --lifi-font-mono: "Zpix", "Fusion Pixel 12px Proportional SC", "Fusion Pixel 10px Proportional SC", "Silkscreen", "Press Start 2P", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  --lifi-radius-sm: 0px;
+  --lifi-radius-md: 0px;
+  --lifi-radius-lg: 0px;
+  --lifi-radius-xl: 0px;
+  --lifi-control-h: 38px;
+  --lifi-heading-weight: 800;
+  --lifi-border-width: 2px;
+  --lifi-label-transform: uppercase;
+  --lifi-label-tracking: .08em;
+  --lifi-motion-ms: 90ms;
+  --lifi-motion-ease: steps(2, end);
+  --lifi-bg: #0d0b1e;
+  --lifi-bg-image: linear-gradient(rgba(120,110,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(120,110,255,.07) 1px, transparent 1px);
+  --lifi-bg-size: 16px 16px;
+  --lifi-surface: #17152f;
+  --lifi-surface2: #232046;
+  --lifi-border: #4b46a8;
+  --lifi-border-strong: #8d86ff;
+  --lifi-text: #f2f0ff;
+  --lifi-text2: #c0bcf0;
+  --lifi-text3: #8f8ad0;
+  --lifi-accent: #ffd23f;
+  --lifi-accent2: #4fe3ff;
+  --lifi-on-accent: #1a1400;
+  --lifi-ok: #5ef08a;
+  --lifi-ok-bg: rgba(94,240,138,.16);
+  --lifi-warn: #ffb84d;
+  --lifi-warn-bg: rgba(255,184,77,.16);
+  --lifi-danger: #ff6b8a;
+  --lifi-danger-bg: rgba(255,107,138,.18);
+  --lifi-shadow-sm: 2px 2px 0 #05040d;
+  --lifi-shadow-md: 4px 4px 0 #05040d;
+  --lifi-shadow-lg: 8px 8px 0 #05040d;
+  --lifi-surface-blur: none;
+  --lifi-focus-ring: 0 0 0 2px #0d0b1e, 0 0 0 4px #ffd23f;
+}
+
+/*
+用法：
+  1) 页面根元素加 class="lifi" data-style="pixel" data-theme="light|dark"
+  2) 组件颜色/圆角/动效只用 var(--lifi-*)
+  3) 可实时换肤的入口变量：--lifi-accent / --lifi-on-accent / --lifi-radius-scale / --lifi-density
+*/

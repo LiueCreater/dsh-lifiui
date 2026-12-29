@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""真实 DSH 宿主沙箱验收（v0.4.0）
+"""真实 DSH 宿主沙箱验收（v0.5.0）
 
 前置：
   1. DSH_HOME=/tmp/dsh-test-home，web profile 里已 add 本插件 + 一个按 lifiui_scaffold 生成的声明了样式接口的插件（dsh-skin-demo）
@@ -11,8 +11,8 @@
   python3 test/e2e_dsh_host.py "http://127.0.0.1:38123/?token=..." /tmp/dsh-shots-v03/dsh
 
 验收点：
-  A. 宿主设置里出现「插件工坊」与演示插件两个入口；工坊 6 个页签、方案条、当前启用方案（沙箱实测方案 · 完全自定义）加载正确
-  B. 控件定制页目录 80 项；选中 button 后舞台按钮已按方案覆盖（radius 30px / bg rgb(30,58,138) / font 16px）
+  A. 宿主设置里出现「插件工坊」与演示插件两个入口；工坊 6 个页签、6 套主题卡片（含 pixel）、方案条、当前启用方案（沙箱实测方案 · 完全自定义）加载正确
+  B. 控件定制页目录 80 项、28 个「专N」徽标；选中 button 后舞台按钮已按方案覆盖（radius 30px / bg rgb(30,58,138) / font 16px）；热力图完全自定义为 5 级分区且含「点阵形态」专属选项
   C. 控件定制里改 radius=40、bgColor=#0a7d32 → 保存并启用 → window.LifiUI.getScheme() 与落盘 GET /workshop 一致
   D. 新开标签页（整页重载）打开发示插件设置页：根元素带 data-lifi-skin，按钮计算样式 = 40px / rgb(10,125,50)（初始静态 CSS 即来自方案）
   E. 在工坊标签页把 button 改成 radius=18、bgColor=#7c3aed 保存 → 演示插件标签页不刷新、~1.5s 内自动同步为 18px / rgb(124,58,237)
@@ -101,7 +101,7 @@ def main():
         check("工坊挂载 .lifi-app", pgA.locator(".lifi-app").count() == 1)
         tabs = pgA.eval_on_selector_all(".lifi-app [data-tab]", "els=>els.map(e=>e.getAttribute('data-tab'))")
         check("6 个页签", tabs == ["styles", "controls", "workshop", "rules", "checklist", "export"], tabs)
-        check("版本徽标 v0.4.0", "v0.4.0" in pgA.inner_text(".lifi-ver"))
+        check("版本徽标 v0.5.0", "v0.5.0" in pgA.inner_text(".lifi-ver"))
         sel_txt = pgA.eval_on_selector("[data-scheme-select]", "e=>e.options[e.selectedIndex].textContent")
         check("方案下拉选中「沙箱实测方案」", "沙箱实测方案" in sel_txt, sel_txt)
         pressed = pgA.eval_on_selector_all("[data-ctl-mode-val]", "els=>els.filter(e=>e.getAttribute('aria-pressed')==='true').map(e=>e.getAttribute('data-ctl-mode-val'))")
@@ -111,6 +111,15 @@ def main():
         check("预览标题=复古风·Retro，元信息=完全自定义 + 倍率", ("复古风" in pname) and ("完全自定义" in meta) and ("×1.1" in meta) and ("×1.2" in meta), pname + " | " + meta)
         main_btn = pgA.evaluate("()=>{const b=document.querySelector('.lifi-main .lifi-ctl-button');const c=b?getComputedStyle(b):null;return c?{r:c.borderRadius,bg:c.backgroundColor,f:c.fontSize}:null}")
         check("主预览按钮套用方案覆盖(30px/#1e3a8a/16px)", main_btn and main_btn["r"] == "30px" and main_btn["bg"] == "rgb(30, 58, 138)" and main_btn["f"] == "16px", main_btn)
+        cards = pgA.eval_on_selector_all(".lifi-style-card", "els=>els.map(e=>e.getAttribute('data-style'))")
+        check("6 套主题卡片含 pixel", cards == ["modern", "retro", "minimal", "glass", "terminal", "pixel"], cards)
+        if pgA.locator('.lifi-style-card[data-style="pixel"]').count():
+            pgA.click('.lifi-style-card[data-style="pixel"]')
+            pgA.wait_for_timeout(300)
+            px = pgA.inner_text("[data-preview-name]")
+            pgA.click('.lifi-style-card[data-style="retro"]')
+            pgA.wait_for_timeout(300)
+            check("像素风主题卡片可切换（预览标题=像素风）", "像素" in px, px)
 
         print("[B] 控件定制页")
         pgA.click('.lifi-app [data-tab="controls"]')
@@ -121,6 +130,16 @@ def main():
         pgA.wait_for_timeout(700)
         st = pgA.evaluate("()=>{const b=document.querySelector('#lifi-ctl-stage .lifi-ctl-button');const c=b?getComputedStyle(b):null;return c?{r:c.borderRadius,bg:c.backgroundColor,f:c.fontSize,col:c.color}:null}")
         check("舞台按钮已套用 button 覆盖(30px/#1e3a8a/16px/#ffeedd)", st and st["r"] == "30px" and st["bg"] == "rgb(30, 58, 138)" and st["f"] == "16px" and st["col"] == "rgb(255, 238, 221)", st)
+        xn = pgA.locator(".lifi-ctl-xn").count()
+        check("控件目录 28 个「专N」专属徽标", xn == 28, xn)
+        pgA.click('[data-ctl-pick="heatmap"]')
+        pgA.wait_for_timeout(600)
+        secs = pgA.locator("[data-ctl-editor] .lifi-cf-sec").count()
+        has_pattern = pgA.locator('[data-ctl-extra="pattern"]').count() == 1
+        check("热力图完全自定义 5 级分区 + 点阵形态专属选项", secs == 5 and has_pattern, {"secs": secs, "pattern": has_pattern})
+        pgA.screenshot(path=OUT + "/dsh-02b-heatmap-extras.png")
+        pgA.click('[data-ctl-pick="button"]')
+        pgA.wait_for_timeout(500)
         pgA.screenshot(path=OUT + "/dsh-02-controls.png")
 
         print("[C] 改参数并保存并启用")
@@ -167,6 +186,7 @@ def main():
         check("演示插件页未刷新即同步(18px/rgb(124,58,237))", d2["radius"] == "18px" and d2["bg"] == "rgb(124, 58, 237)" and d2["schemeBtn"] and d2["schemeBtn"].get("radius") == 18, d2)
         tag_css = pgB.evaluate("()=>document.querySelector('style[data-dsh-lifiui-runtime]').textContent")
         check("运行时样式标签含 18px 覆盖", "18px" in tag_css and "124, 58, 237" in tag_css.lower() or "#7c3aed" in tag_css.lower(), len(tag_css))
+        check("运行时样式含 retro 主题控件适配层", "theme control adapter" in tag_css and "retro" in tag_css and ".lifi-ctl-button" in tag_css, len(tag_css))
         pgB.screenshot(path=OUT + "/dsh-04-demo-plugin-live-synced.png")
 
         print("[F] 只读 HTTP 路由")
@@ -176,6 +196,8 @@ def main():
         check("GET /skin.json → 200，scheme=沙箱实测方案 / mode=full", sj.get("ok") and sj["scheme"]["name"] == "沙箱实测方案" and sj["scheme"]["mode"] == "full", {k: sj.get(k) for k in ("ok", "activeId", "cssBytes")})
         h = pgA.evaluate("()=>fetch('/dsh-lifiui/health',{cache:'no-store'}).then(r=>r.json())")
         check("GET /health → controls:80 且含路由", h.get("controls") == 80 and "/skin.css" in (h.get("routes") or []), {k: h.get(k) for k in ("version", "controls", "styles")})
+        kp = pgA.evaluate("()=>fetch('/dsh-lifiui/kit?style=pixel',{cache:'no-store'}).then(async r=>({status:r.status,body:(await r.text()).slice(0,400)}))")
+        check("GET /kit?style=pixel → 200 且返回像素风", kp["status"] == 200 and ("pixel" in kp["body"] or "#ffd23f" in kp["body"]), kp)
 
         print("[G] 控制台错误")
         check("两个页面 0 条 console error / pageerror", len(errors) == 0, errors[:8])
