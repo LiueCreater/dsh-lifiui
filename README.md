@@ -4,7 +4,7 @@
 > 一个包，三种形态：**客户端设置页「插件工坊」**（选主题、调控件、管方案、导脚手架）、**宿主工具**（让 DSH 里的模型按你的方案写插件）、**Agent Skill**（`dsh-lifiui`，指导模型走完整流程）。
 > 面向用户：**用 AI 开发 DSH 插件的开发者**——你在工坊里定好主题、圆角、配色、控件细节，之后让 DSH 做插件（或把已有插件的 UI 改成声明样式接口），AI 就会按你的预设走，而且你之后再改方案会自动同步。
 
-当前版本：**v0.5.0** · 基线 DSH `0.3.0-rc.4`（Cordis 4.x）· Node ≥ 18 · 零运行时依赖。
+当前版本：**v0.6.0（新增：DSH 宿主换肤 · 实验开关，默认关闭）**，上一版 v0.5.0 · 基线 DSH `0.3.0-rc.4`（Cordis 4.x）· Node ≥ 18 · 零运行时依赖。
 npm：`dsh-lifiui` · GitHub：`LiueCreater/dsh-lifiui` · 包名 v0.3.0 时为 `dsh-plugin-craft`，v0.4.0 起统一为 `dsh-lifiui`（品牌 LiFi UI）。
 
 ## 截图
@@ -135,6 +135,47 @@ dsh-<name>/
 | `/skin.css` | GET | 运行时皮肤 CSS（`text/css`，作用域 `[data-lifi-skin]`） |
 | `/preset` | GET / POST / DELETE | v0.2 兼容：主题级预设视图 / 保存并同步启用方案 / 重置启用方案主题级字段（保留控件覆盖） |
 
+## 3.5 DSH 宿主换肤（v0.6.0 · 实验，默认关闭）
+
+> 之前 6 套主题只作用于声明了样式接口（`data-lifi-skin`）的插件；这个功能让**当前启用方案的主题也覆盖 DSH 宿主界面本身**（侧栏、对话区、设置页、插件页、对话框的底色 / 文字 / 描边 / 主色 / 圆角 / 字体族 / 阴影 / 背景纹样）。
+
+**怎么开 / 怎么还原**
+
+1. 打开 DSH 设置 →「插件工坊」→「风格范本」页签，方案条右侧多了一个开关 **`DSH 宿主换肤 [实验]`**。
+2. 选主题 / 调主色 / 圆角后点「保存并启用」，再勾选这个开关（或先勾选再保存）：宿主界面立刻按启用方案重绘，同页与其它标签页同步。
+3. 取消勾选 = 一键还原宿主样式；卸载插件也会还原。方案库 `workshop.json` 顶层多了 `hostSkin: { enabled: false }`（默认关）。
+
+**它改了什么（只动 token 层，不写宿主组件 DOM 选择器）**
+
+| 层 | 覆盖的宿主 token（`@deepseek-ai/dsh-client-ui-theme`） |
+|---|---|
+| 背景 / 表面 | `--dsw-alias-bg-base`、`bg-layer-1/2/3`、`bg-overlay`、`card-fill`、`specific-sidebar-fill`、`specific-sidebar-nav-item-active`、`specific-input-major`、`specific-bubble`、`specific-menu`、`alias-button-*-fill`、`alias-markdown-*` 等 45+ 项 |
+| 文字 | `--dsw-alias-label-primary/secondary/tertiary/caption/dimmed`、`label-on-color`、`label-primary-foreground`、`brand-text`、`menu-icon` |
+| 主色 / 状态 | `--dsw-alias-brand-primary`（及 `…new-colorprimary-new-color`）、`button-primary-fill/hover/dimmed`、`button-info-*`、`link`、`state-business-*`、`trajectory-accent`、`state-success/error/warn-*` |
+| 描边 / 滚动条 | `--dsw-alias-border-l1…l4`、`border-selected`、`appearance-selected-border`、`scrollbar-*`、`switch-thumb` |
+| 圆角 | `--dsw-radius-xs/sm/md/lg/xl/panel`（由主题圆角阶梯 × 方案 `radiusScale` 得出；像素风全为 0） |
+| 字体 | `--dsw-font-family`、`--dsw-font-family-brand`（复古=衬线、终端=等宽、像素=像素字体栈；宿主自己的字号设置不动） |
+| 阴影 / 浮层 | `--dsw-elevation-stroke/panel/prominent/soft`、`--dsw-shadow-lv1/2/3`（复古 / 像素为 1.5–2px 描边 + 硬投影；极简为细线 + 轻阴影） |
+| 背景纹样 | 复古网点、终端扫描线、像素网格、玻璃径向渐变 → `body` 的 `background-image`（`--dsw-alias-bg-base` 同步） |
+
+**行为约定**
+
+- **深浅色跟随 DSH 自己的 Appearance 设置**（`body[data-ds-dark-theme]`）：宿主浅色时用 `kit.light`，宿主深色时用 `kit.dark`，不需要也不改宿主的深浅开关。
+- 方案级 `accent`（主色）与 `radiusScale`（圆角倍率）始终生效；「完全自定义」的 `bgColor / surfaceColor / textColor` 只写进与方案 `theme` 相同的那个色块（深色自定义不会污染浅色宿主）。
+- 玻璃拟态的半透明表面在宿主里自动换成同色系不透明表面（避免透底）。
+- 匹配不到的宿主组件（硬编码颜色的图标、插画等）保持原样，不崩、不报错。
+- 只读接口：`GET /dsh-lifiui/host-skin.css`（关闭时返回 `/* dsh-lifiui host skin: off */`）；`GET /dsh-lifiui/skin.json` 增加 `hostSkin.enabled`。
+- JS API：`window.LifiUI.isHostSkinOn()`、`window.LifiUI.getHostCss()`；开启时 `<html data-lifi-host-skin="v0.6.0">`、样式在 `<style data-dsh-lifiui-host-skin>`。
+- 验证：`node --test test/unit.test.mjs`（26/26）、`python3 test/e2e_studio.py dist/dsh-lifiui-0.6.0-studio.html <out>`、`python3 test/e2e_host_skin.py "<dsh web 带 token 地址>" <out>`（真实 DSH 宿主，六主题 + 重载持久化 + 一键还原 + 0 报错）。
+
+**边界与限制**
+
+- 只做了层 ①「宿主设计 token 覆盖」（约覆盖宿主 70–80% 观感）；层 ②「宿主组件 DOM 精修」（如按钮像素描边、输入框内阴影）与层 ③「布局 / 文案 / 交互」不做，组件细节仍保留宿主自己的样子。
+- 覆盖的是宿主**字体族**；宿主 General 里的 **Font size** 设置不受影响。如果你的 DSH 里设过自定义字体，开启宿主换肤期间会被主题字体族替代（取消勾选即恢复）。
+- `hostSkin` 默认关闭；方案库没有该字段的旧数据按关闭处理。npm 发布统一在周末进行。
+
+---
+
 ## 4. 六套主题速览
 
 | 主题 | 一句话 | 主色（浅/深） | 适合 |
@@ -215,6 +256,7 @@ v0.3.0 实测见 `DESIGN.md` §12；v0.4.0（改名 + 发布准备）见 §13；
 - SVG 的 data URL 不被接受（只收 png / jpeg / webp），避免脚本注入面。
 - 控件覆盖在「插件默认」模式下不输出（设计行为）；简单自定义只输出圆角 / 边框厚度 / 字体等比，字号与颜色等 full 字段会被忽略。
 - 运行时皮肤只作用于带 `data-lifi-skin` 的元素；没有声明样式接口的插件完全不受影响。
+- 宿主换肤（v0.6.0 · 实验，默认关闭）只覆盖 `--dsw-*` 主题 token（深浅跟随宿主 Appearance），不写宿主组件 DOM 选择器：硬编码颜色的图标/插画、布局、文案、交互不变；宿主 Font size 设置不受影响，但自定义字体族会被主题字体族替代。
 - 方案库按 `DSH_HOME` 隔离，不做跨设备同步；跨环境用 `.lifiskin.json` 导出导入。
 - 图表类控件为无框控件：开放颜色 / 圆角 / 字体 / 透明度等通用外观项，不提供底色与背景图。
 - 沙箱里真实 DSH 验证用 `dsh web` 未登录（Esc 跳过 Get started）；模型工具调用回合未在沙箱内跑（无 API Key），工具 schema 用 `dsh-tools` 校验器直接验证。

@@ -398,11 +398,13 @@ function mountStudio(root, options) {
       return '<option value="' + esc(s.id) + '"' + (s.id === state.schemeId ? ' selected' : '') + '>' + esc(s.name) + ' · ' + esc(MODE_LABEL[s.mode] || s.mode) + (s.id === workshop.activeId ? ' ✓' : '') + '</option>'
     }).join('')
     if (!editing) opts += '<option value="' + esc(state.schemeId) + '" selected>' + esc(state.schemeName) + ' · ' + esc(MODE_LABEL[state.mode] || state.mode) + '（未保存）</option>'
+    var hostOn = !!(workshop.hostSkin && workshop.hostSkin.enabled)
     schemeBarEl.innerHTML = '<div class="lifi-preset-row">' +
       '<div class="lifi-preset-info"><b>我的方案</b><span class="lifi-preset-sub">' + info + '</span>' +
       '<p class="lifi-msg' + (schemeMsgKind === 'ok' ? ' is-ok' : schemeMsgKind === 'error' ? ' is-error' : '') + '" data-scheme-msg data-preset-msg role="status">' + esc(schemeMsg || '') + '</p></div>' +
       '<div class="lifi-preset-actions">' +
       '<select class="lifi-ws-select" data-scheme-select aria-label="当前编辑方案">' + opts + '</select>' +
+      '<label class="lifi-host-toggle" title="实验功能：把当前启用方案的主题（主色、圆角、字体、阴影、背景纹样）写到 DSH 宿主的 --dsw-* 主题 token 上，连宿主的设置页 / 对话界面一起换肤；深浅色跟随 DSH 自己的外观设置。取消勾选立即还原。"><input type="checkbox" data-host-skin' + (hostOn ? ' checked' : '') + '> <span>DSH 宿主换肤 <span class="lifi-mini-tag">实验</span></span></label>' +
       '<div class="lifi-seg" data-mode-seg role="group" aria-label="方案模式">' +
       modes.map(function (m) {
         return '<button class="lifi-seg-btn" type="button" data-mode-val="' + esc(m.id) + '" aria-pressed="' + (state.mode === m.id) + '">' + esc(m.name) + '</button>'
@@ -416,6 +418,20 @@ function mountStudio(root, options) {
   if (schemeBarEl) {
     schemeBarEl.addEventListener('change', function (ev) {
       var t = ev.target
+      if (t && t.hasAttribute && t.hasAttribute('data-host-skin')) {
+        var docH = clone(workshop)
+        docH.hostSkin = { enabled: !!t.checked }
+        persistWorkshop(docH).then(function (saved) {
+          workshop = saved
+          var act = activeSchemeOf(workshop)
+          renderSchemeBar(t.checked
+            ? '宿主换肤已开启：DSH 界面已按启用方案「' + ((act && act.name) || '') + '」重绘（深浅色跟随 DSH 自己的外观设置，关闭即一键还原）。'
+            : '宿主换肤已关闭：DSH 宿主样式已还原。', 'ok')
+        }).catch(function (err) {
+          renderSchemeBar('宿主换肤保存失败：' + ((err && err.message) || err), 'error')
+        })
+        return
+      }
       if (t && t.hasAttribute && t.hasAttribute('data-scheme-select')) {
         var s = findScheme(workshop, t.value)
         if (s) { applySchemeToState(s); persist(); refreshAfterSchemeChange(); renderSchemeBar('已切换到方案「' + s.name + '」（未启用；点「保存并启用」后生效）', '') }

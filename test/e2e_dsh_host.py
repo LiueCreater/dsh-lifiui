@@ -101,7 +101,7 @@ def main():
         check("工坊挂载 .lifi-app", pgA.locator(".lifi-app").count() == 1)
         tabs = pgA.eval_on_selector_all(".lifi-app [data-tab]", "els=>els.map(e=>e.getAttribute('data-tab'))")
         check("6 个页签", tabs == ["styles", "controls", "workshop", "rules", "checklist", "export"], tabs)
-        check("版本徽标 v0.5.0", "v0.5.0" in pgA.inner_text(".lifi-ver"))
+        check("版本徽标匹配 package.json", ("v" + json.load(open(os.path.join(os.path.dirname(__file__), "..", "package.json"), encoding="utf-8"))["version"]) in pgA.inner_text(".lifi-ver"))
         sel_txt = pgA.eval_on_selector("[data-scheme-select]", "e=>e.options[e.selectedIndex].textContent")
         check("方案下拉选中「沙箱实测方案」", "沙箱实测方案" in sel_txt, sel_txt)
         pressed = pgA.eval_on_selector_all("[data-ctl-mode-val]", "els=>els.filter(e=>e.getAttribute('aria-pressed')==='true').map(e=>e.getAttribute('data-ctl-mode-val'))")

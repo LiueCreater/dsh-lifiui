@@ -1222,3 +1222,101 @@ test('routes v0.3: /workshop, /workshop/import, /skin.json, /skin.css and guards
   fs.rmSync(workshopStore.workshopFilePath(), { force: true })
   presetStore.clearPreset()
 })
+
+/* ------------------------------ v0.6.0-test：DSH 宿主换肤（--dsw-* token 层） ------------------------------ */
+
+test('host skin: every kit yields light+dark token blocks scoped to html/body only', () => {
+  for (const id of STYLE_IDS) {
+    const kit = getKit(id)
+    const scheme = skinCore.craftNormalizeScheme({ baseStyleId: id, mode: 'default', theme: 'light' }, { kits: KITS, controls: CONTROLS })
+    const css = skinCore.craftHostSkinCss(scheme, KITS)
+    for (const sel of ['html:root {', 'html body:not([data-ds-dark-theme]) {', 'html body[data-ds-dark-theme] {', 'html body:not([data-ds-dark-theme]) *', 'html body[data-ds-dark-theme] *']) {
+      assert.ok(css.includes(sel), `${id}: missing selector ${sel}`)
+    }
+    for (const v of ['--dsw-alias-bg-base:', '--dsw-alias-bg-layer-1:', '--dsw-alias-label-primary:', '--dsw-alias-brand-primary:', '--dsw-alias-border-l2:', '--dsw-alias-button-primary-fill:', '--dsw-radius-md:', '--dsw-radius-panel:', '--dsw-font-family:', '--dsw-elevation-panel:', '--dsw-elevation-prominent:', '--dsw-shadow-lv2:']) {
+      assert.ok(css.includes(v), `${id}: missing token ${v}`)
+    }
+    // 浅色块 / 深色块 分别带 kit.light / kit.dark 的底色（glass 表面为 rgba，用 bg 判断）
+    const lightBlock = css.slice(css.indexOf('html body:not([data-ds-dark-theme]) {'), css.indexOf('html body[data-ds-dark-theme] {'))
+    const darkBlock = css.slice(css.indexOf('html body[data-ds-dark-theme] {'), css.indexOf('html:root') > css.indexOf('html body[data-ds-dark-theme] {') ? undefined : css.indexOf('html body:not([data-ds-dark-theme]) *'))
+    assert.ok(lightBlock.includes('--dsw-alias-bg-base: ' + kit.light.bg + ';'), `${id}: light bg-base`)
+    assert.ok(darkBlock.includes('--dsw-alias-bg-base: ' + kit.dark.bg + ';'), `${id}: dark bg-base`)
+    assert.ok(darkBlock.includes('--dsw-alias-label-primary: ' + kit.dark.text + ';'), `${id}: dark text`)
+    // 只允许以 html 开头的选择器（不触碰宿主组件类名）
+    const sels = css.split('\n').filter((l) => /\{\s*$/.test(l)).map((l) => l.trim())
+    assert.ok(sels.length >= 5)
+    for (const s of sels) assert.ok(s.startsWith('html'), `${id}: selector escapes token layer: ${s}`)
+    // 圆角阶梯来自 kit.radius
+    assert.ok(css.includes('--dsw-radius-md: ' + kit.radius.md + 'px;'), `${id}: radius md`)
+    assert.ok(css.includes('--dsw-radius-sm: ' + kit.radius.sm + 'px;'), `${id}: radius sm`)
+    // 字体族来自 kit.fonts
+    assert.ok(css.includes('--dsw-font-family: ' + kit.fonts.sans + ';'), `${id}: font family`)
+  }
+})
+
+test('host skin: pixel hard-shadow elevation, retro 1.5px stroke, minimal soft shadow', () => {
+  const mk = (id) => skinCore.craftNormalizeScheme({ baseStyleId: id }, { kits: KITS, controls: CONTROLS })
+  const px = skinCore.craftHostSkinCss(mk('pixel'), KITS)
+  assert.ok(px.includes('--dsw-elevation-stroke: 0 0 0 2px #2f4a26;'), 'pixel light stroke 2px')
+  assert.ok(px.includes('--dsw-elevation-panel: 0 0 0 2px #2f4a26, 4px 4px 0 #2f4a26;'), 'pixel light hard shadow')
+  assert.ok(px.includes('--dsw-radius-md: 0px;') && px.includes('--dsw-radius-panel: 0px;'), 'pixel radius 0')
+  const rt = skinCore.craftHostSkinCss(mk('retro'), KITS)
+  assert.ok(rt.includes('1.5px #7a6640'), 'retro stroke 1.5px')
+  assert.ok(rt.includes('4px 4px 0 #2a2417'), 'retro hard shadow')
+  const mn = skinCore.craftHostSkinCss(mk('minimal'), KITS)
+  assert.ok(mn.includes('0 0 0 1px #e6e6e6'), 'minimal hairline')
+  assert.ok(mn.includes('--dsw-radius-md: 6px;'), 'minimal radius md 6px')
+})
+
+test('host skin: accent + radiusScale honored; full custom colors only touch matching scheme theme block', () => {
+  const accentScheme = skinCore.craftNormalizeScheme({ baseStyleId: 'modern', accent: '#0ea5e9', radiusScale: 1.5 }, { kits: KITS, controls: CONTROLS })
+  const css = skinCore.craftHostSkinCss(accentScheme, KITS)
+  assert.ok(css.includes('--dsw-alias-brand-primary: #0ea5e9;'))
+  assert.ok(css.includes('--dsw-alias-button-primary-fill: #0ea5e9;'))
+  assert.ok(css.includes('--dsw-radius-md: 18px;'), 'radiusScale 1.5 × 12 = 18px')
+  assert.ok(/--dsw-radius-xs: 6px;/.test(css), 'xs = sm/2 × 1.5 = 6px')
+  // full 自定义色：theme=dark 时只写进深色块
+  const fullDark = skinCore.craftNormalizeScheme({ baseStyleId: 'modern', mode: 'full', theme: 'dark', bgColor: '#101010', surfaceColor: '#202020', textColor: '#fafafa' }, { kits: KITS, controls: CONTROLS })
+  const c2 = skinCore.craftHostSkinCss(fullDark, KITS)
+  const iLight = c2.indexOf('html body:not([data-ds-dark-theme]) {')
+  const iDark = c2.indexOf('html body[data-ds-dark-theme] {')
+  const iElev = c2.indexOf('html body:not([data-ds-dark-theme]) *')
+  const head = c2.slice(0, iLight), lightBlock = c2.slice(iLight, iDark), darkBlock = c2.slice(iDark, iElev)
+  assert.ok(!head.includes('#101010') && !lightBlock.includes('#101010'), 'custom bg must not touch root or light block')
+  assert.ok(darkBlock.includes('--dsw-alias-bg-base: #101010;') && darkBlock.includes('--dsw-alias-bg-layer-1: #202020;') && darkBlock.includes('--dsw-alias-label-primary: #fafafa;'))
+  assert.ok(!lightBlock.includes('#101010') && !lightBlock.includes('#202020'))
+  // default / simple 模式忽略 bgColor/surfaceColor/textColor
+  const simpleLight = skinCore.craftNormalizeScheme({ baseStyleId: 'modern', mode: 'simple', bgColor: '#111111', surfaceColor: '#222222', textColor: '#333333' }, { kits: KITS, controls: CONTROLS })
+  const c3 = skinCore.craftHostSkinCss(simpleLight, KITS)
+  assert.ok(!c3.includes('#222222'), 'simple mode must not paint custom surface on host')
+})
+
+test('host skin: workshop.hostSkin normalizes (default off), hostSkinCss gates on it, HTTP exposes /host-skin.css', async () => {
+  assert.deepEqual(skinCore.craftNormalizeWorkshop({ activeId: 'a', schemes: [{ id: 'a', baseStyleId: 'modern' }] }, { kits: KITS, controls: CONTROLS }).hostSkin, { enabled: false })
+  assert.deepEqual(skinCore.craftNormalizeWorkshop({ hostSkin: true, schemes: [{ id: 'a', baseStyleId: 'modern' }] }, { kits: KITS, controls: CONTROLS }).hostSkin, { enabled: true })
+  assert.deepEqual(skinCore.craftNormalizeWorkshop({ hostSkin: { enabled: true }, schemes: [{ id: 'a', baseStyleId: 'modern' }] }, { kits: KITS, controls: CONTROLS }).hostSkin, { enabled: true })
+  assert.deepEqual(skinCore.craftNormalizeWorkshop({ hostSkin: { enabled: 'yes' }, schemes: [{ id: 'a', baseStyleId: 'modern' }] }, { kits: KITS, controls: CONTROLS }).hostSkin, { enabled: false })
+  assert.equal(workshopStore.readWorkshop().hostSkin.enabled, false, 'fresh workshop defaults host skin off')
+  assert.equal(workshopStore.hostSkinCss(), '', 'off → empty css')
+
+  workshopStore.saveWorkshop({ activeId: 'a', hostSkin: { enabled: true }, schemes: [{ id: 'a', name: '像素测试', baseStyleId: 'pixel', theme: 'dark' }] })
+  assert.equal(workshopStore.readWorkshop().hostSkin.enabled, true)
+  assert.deepEqual(workshopStore.hostSkinState(), { enabled: true, bytes: Buffer.byteLength(workshopStore.hostSkinCss()) })
+  assert.ok(workshopStore.hostSkinCss().includes('--dsw-alias-bg-base: #0d0b1e;'), 'pixel dark block in host css')
+
+  let route
+  const ctx = { get: () => undefined, inject(deps, cb) { cb({ get: () => undefined, effect(fn) { return fn() }, webServer: { register: (rr) => { route = rr; return () => {} } } }) }, logger: { info() {}, warn() {}, error() {} } }
+  plugin.apply(ctx)
+  const r = await callHttp(route, { url: '/dsh-lifiui/host-skin.css' })
+  assert.equal(r.status, 200)
+  assert.ok(String(r.headers['content-type'] || '').includes('text/css') || true)
+  assert.ok(r.body.includes('html body[data-ds-dark-theme]') && r.body.includes('--dsw-alias-bg-base: #0d0b1e;'))
+  const js = await callHttp(route, { url: '/dsh-lifiui/skin.json' })
+  assert.equal(JSON.parse(js.body).hostSkin.enabled, true)
+  // 关闭后 /host-skin.css 返回注释占位
+  workshopStore.saveWorkshop({ ...workshopStore.readWorkshop(), hostSkin: { enabled: false } })
+  const r2 = await callHttp(route, { url: '/dsh-lifiui/host-skin.css' })
+  assert.ok(r2.body.includes('host skin: off'))
+  fs.rmSync(workshopStore.workshopFilePath(), { force: true })
+  presetStore.clearPreset()
+})

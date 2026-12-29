@@ -239,6 +239,11 @@
 .lifi-preset-sub { font-size: 12px; line-height: 18px; color: var(--lifi-shell-fg2); }
 .lifi-preset-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .lifi-preset .lifi-msg { margin: 0; }
+/* v0.6.0-test：宿主换肤开关（实验） */
+.lifi-host-toggle { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px; font-size: 12px; font-weight: 600; color: var(--lifi-shell-fg); background: var(--lifi-shell-bg); border: 1px solid var(--lifi-shell-line); border-radius: 8px; cursor: pointer; user-select: none; }
+.lifi-host-toggle:has(input:checked) { border-color: var(--lifi-shell-brand); background: color-mix(in srgb, var(--lifi-shell-brand) 10%, var(--lifi-shell-bg)); }
+.lifi-host-toggle input { accent-color: var(--lifi-shell-brand); margin: 0; cursor: pointer; }
+.lifi-host-toggle:hover { border-color: var(--lifi-shell-brand); }
 
 /* ===== v0.3.0：方案条 / 控件定制 / 创意工坊 / 裁剪弹窗 ===== */
 .lifi-ws-select { height: 28px; max-width: 220px; padding: 0 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--lifi-shell-fg); background: var(--lifi-shell-bg); border: 1px solid var(--lifi-shell-line); border-radius: 8px; outline: none; }

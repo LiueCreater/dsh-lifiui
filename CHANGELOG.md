@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.6.0] — 2026-12-29（新增：DSH 宿主换肤实验）
+
+**主题：方案主题首次覆盖 DSH 宿主界面本身（`--dsw-*` token 层），工坊方案条新增「DSH 宿主换肤（实验）」开关，默认关，取消勾选即一键还原。**
+
+### 新增
+
+- **宿主换肤 `craftHostSkinCss(scheme, kits)`**（`src/skin-core.js` §4.5，导出到 `lib/skin.js` / `lib/scaffold.js`）：把启用方案的主题映射成 DSH 宿主 `@deepseek-ai/dsh-client-ui-theme` 的 `--dsw-*` token 覆盖，只写宿主 token，不写任何宿主组件 DOM 选择器：
+  - 浅色块 `html body:not([data-ds-dark-theme])` / 深色块 `html body[data-ds-dark-theme]`（多一级 `html` 前缀，用层叠压过宿主 `body` 规则，不用 `!important`；深浅自动跟随宿主 Appearance 的 `data-ds-dark-theme`）；
+  - 根 token `html:root`：`--dsw-radius-xs/sm/md/lg/xl/panel`（主题圆角阶梯 × 方案 `radiusScale`）、`--dsw-font-family` / `--dsw-font-family-brand`；
+  - 逐元素 `html body… , html body… *`：`--dsw-elevation-stroke-color/stroke/panel/prominent/soft`、`--dsw-shadow-lv1/2/3`（复古/像素 = 1.5–2px 描边 + 硬投影，极简 = 细线 + 轻阴影，终端/玻璃 = 主题阴影）；
+  - 语义 token 约 100 个：`--dsw-alias-bg-base / bg-layer-1…3 / bg-overlay / card-fill / card-fill-hover / card-tile-fill / bg-multi-select / bg-skeleton / bg-document-preview`、`specific-sidebar-fill / sidebar-nav-item-active(-accent) / selector / input-major / tip / login-input / bubble / bubble-highlight / menu(-group-header-fill)`、`menu-surface-fill`、`button-elevated/floating/ghost-active-*`、`interactive-bg-hover/active/hover-accent/hover-danger/hover-solid`、`markdown-code-block(-banner)/inline-code/tag/citation/code-segment-*`、`turn-trigger-bg(-hover)`、`label-primary(-dimmed/-bluish/-foreground)/secondary/tertiary/caption/dimmed/shimmer/on-color`、`brand-text/menu-icon`、`brand-primary(-invert / -new-colorprimary-new-color)`、`button-primary-fill/hover/dimmed`、`button-info-fill/hover`、`button-contrast-fill`、`link`、`state-business-primary/tertiary`、`trajectory-accent`、`chart-messages`、`state-success/error/warn-*`、`border-l1…l4 / border-selected / appearance-selected-border / settings-card-stroke / scrollbar-* / switch-thumb`、`linear-gradient-think / linear-think-select`；
+  - 背景纹样：`body` 的 `background-image` / `background-size`（复古网点、终端扫描线、像素网格、玻璃径向渐变）；
+  - 玻璃拟态的半透明表面（`rgba(...)`）在宿主里自动换成同色系不透明表面（`CRAFT_HOST_SOLID`），避免透底；
+  - 行为约定：`accent`、`radiusScale` 始终生效；「完全自定义」的 `bgColor/surfaceColor/textColor` 只写进与方案 `theme` 相同的那个色块；默认/简单模式不写自定义色。
+- **方案库 `hostSkin` 字段**：`workshop.json` 顶层 `hostSkin: { enabled: false }`（`craftNormalizeWorkshop` 归一化，只认严格布尔 `true`；旧数据缺省为关）。`lib/workshop.js` 新增 `hostSkinCss()` / `hostSkinState()` 并导出 `craftHostSkinCss`。
+- **运行时注入**（`src/client.template.js` `installRuntimeSkin`）：新增 `<style data-dsh-lifiui-host-skin>`；仅当方案库 `hostSkin.enabled` 且已有启用方案时写入宿主换肤 CSS，同时给 `<html>` 加 `data-lifi-host-skin="v<version>"`；`window.LifiUI` 新增 `isHostSkinOn()` / `getHostCss()`；关闭时清空样式并移除属性（一键还原），`dispose()` 一并清理。
+- **工坊 UI**（`src/studio-dom.js` + `src/studio.css`）：「风格范本」页签方案条新增复选框 **「DSH 宿主换肤 [实验]」**（勾选即持久化到 `workshop.json` 的 `hostSkin.enabled`，提示语说明深浅跟随宿主外观、取消勾选即还原）。
+- **只读路由**（`lib/http.js`）：新增 `GET /dsh-lifiui/host-skin.css`（关闭时返回 `/* dsh-lifiui host skin: off */`）；`GET /dsh-lifiui/skin.json` 增加 `hostSkin: { enabled, scope: 'dsh-host(--dsw-*)' }`；`/health` 路由表同步。
+- **测试与文档**：`test/unit.test.mjs` 新增 4 条宿主换肤单测（26/26 PASS）；新增 `test/e2e_host_skin.py`（真实 DSH 0.3.0-rc.4 宿主，12/12 PASS：基线浅/深、六主题 + pixel 浅/深、重载持久化、一键还原、0 报错）；`scripts/validate.mjs` 195 项全过；README 新增 §3.5「实验：DSH 宿主换肤」；交付截图目录 `dsh-lifiui-0.6.0-screenshots/`（12 张真实宿主截图）。
+
+### 边界
+
+- 仅层 ①「宿主设计 token 覆盖」（约 70–80% 观感）；不做层 ②「宿主组件 DOM 精修」与层 ③「布局 / 文案 / 交互」。
+- 硬编码颜色的宿主图标 / 插画保持原样；宿主 General 的 Font size 设置不受影响，但自定义字体族在开启期间会被主题字体族替代。
+- npm 计划周末发布；GitHub tag / Release 已发布。
+
 ## [0.5.0] — 2026-12-29
 
 **主题：新增第 6 套「像素风」主题；80 个控件全部适配 6 套主题（主题级控件适配层）；完全自定义为不同控件开放专属选项（28 个控件 / 66 项），并重排为 5 级分区。**

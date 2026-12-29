@@ -27,18 +27,31 @@ window.__ModuleLoader__.load({
     var RUNTIME_SCOPE = '[data-lifi-skin]'
 
     function installRuntimeSkin() {
-      var state = { scheme: null, css: '', subs: [] }
+      var state = { scheme: null, css: '', hostCss: '', hostEnabled: false, subs: [] }
       var style = document.createElement('style')
       style.setAttribute('data-dsh-lifiui-runtime', '')
       document.head.appendChild(style)
+      // v0.6.0-test · 实验：宿主换肤样式（只在方案库开启 hostSkin 时写入内容；关闭即清空，等于一键还原）
+      var hostStyle = document.createElement('style')
+      hostStyle.setAttribute('data-dsh-lifiui-host-skin', '')
+      document.head.appendChild(hostStyle)
       var channel = null
       try { if (typeof BroadcastChannel === 'function') channel = new BroadcastChannel('dsh-lifiui') } catch (e) { channel = null }
 
-      function render(scheme) {
+      function render(scheme, ws) {
         state.scheme = scheme || null
-        state.css = craftRuntimeSkinCss(state.scheme || craftDefaultScheme('modern'), DATA.kits, DATA.controls.list, { scope: RUNTIME_SCOPE })
+        var cur = state.scheme || craftDefaultScheme('modern')
+        state.css = craftRuntimeSkinCss(cur, DATA.kits, DATA.controls.list, { scope: RUNTIME_SCOPE })
         style.textContent = state.css
-        try { document.documentElement.setAttribute('data-dsh-lifiui-runtime', 'v' + DATA.version) } catch (e) {}
+        var hostOn = !!(ws && ws.hostSkin && ws.hostSkin.enabled && state.scheme && typeof craftHostSkinCss === 'function')
+        state.hostEnabled = hostOn
+        state.hostCss = hostOn ? craftHostSkinCss(cur, DATA.kits) : ''
+        hostStyle.textContent = state.hostCss
+        try {
+          document.documentElement.setAttribute('data-dsh-lifiui-runtime', 'v' + DATA.version)
+          if (hostOn) document.documentElement.setAttribute('data-lifi-host-skin', 'v' + DATA.version)
+          else document.documentElement.removeAttribute('data-lifi-host-skin')
+        } catch (e) {}
         for (var i = 0; i < state.subs.length; i++) { try { state.subs[i](state.scheme) } catch (e) {} }
       }
       function fetchWorkshop() {
@@ -51,7 +64,7 @@ window.__ModuleLoader__.load({
       function refresh() {
         return fetchWorkshop().then(function (ws) {
           var s = ws ? craftActiveScheme(ws) : null
-          render(s || craftDefaultScheme('modern'))
+          render(s || craftDefaultScheme('modern'), ws)
           return state.scheme
         })
       }
@@ -71,6 +84,8 @@ window.__ModuleLoader__.load({
         version: DATA.version,
         getScheme: function () { return state.scheme ? JSON.parse(JSON.stringify(state.scheme)) : null },
         getCss: function () { return state.css },
+        getHostCss: function () { return state.hostCss },
+        isHostSkinOn: function () { return !!state.hostEnabled },
         apply: applyEl,
         subscribe: function (fn) {
           if (typeof fn !== 'function') return function () {}
@@ -99,6 +114,8 @@ window.__ModuleLoader__.load({
           try { if (channel) { channel.removeEventListener('message', onMessage); channel.close() } } catch (e) {}
           document.removeEventListener('visibilitychange', onVisible)
           style.remove()
+          hostStyle.remove()
+          try { document.documentElement.removeAttribute('data-lifi-host-skin') } catch (e) {}
           if (window.LifiUI === api) {
             try { delete window.LifiUI } catch (e) { window.LifiUI = undefined }
           }

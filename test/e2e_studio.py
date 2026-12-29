@@ -474,7 +474,7 @@ async def main():
         for f in failures:
             print(' -', f)
         sys.exit(1)
-    print('PASS — studio e2e ok (v0.5.0, 6 tabs), screenshots in', out_dir)
+    print('PASS — studio e2e ok (6 tabs), screenshots in', out_dir)
 
 
 asyncio.run(main())

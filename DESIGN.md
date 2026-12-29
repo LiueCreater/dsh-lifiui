@@ -394,3 +394,33 @@ description:
 ### 14.4 已知限制（v0.5.0）
 - 适配层为「观感化」CSS，各主题差异靠边框/投影/圆角/伪元素/背景细节实现，不改变 DOM 结构；个别控件（如 gauge）在像素风下更接近「方块进度」而非全新绘制。
 - 专属选项只在完全自定义生效；简单自定义仍只管圆角/边框/字号倍率。
+
+---
+
+## 15. v0.6.0（2026-12-29）— DSH 宿主换肤（实验）
+
+**目标**：把 6 套主题从「只作用于声明 `data-lifi-skin` 的插件」扩展到「DSH 宿主界面本身」，验证 token 层换肤的可行性与观感。
+
+### 15.1 机制（只写 token，不写宿主组件 DOM）
+
+- 宿主主题包 `@deepseek-ai/dsh-client-ui-theme`（DSH 0.3.0-rc.4）：`src/styles/design-platform.css` 在 `body` / `body[data-ds-dark-theme]` 上定义 `--dsw-static-*`（色阶）与 `--dsw-alias-*`（语义 token）；`base.css` 在 `:root` 定义 `--dsw-radius-{xs,sm,md,lg,xl,panel}` 与 `--dsw-font-family` / `--dsw-font-family-brand`（`body` 上按用户字体设置重写 `--dsw-font-family`）；`gradient-shadow-text.css` 在 `body, body *` 上**逐元素**重算 `--dsw-elevation-*` / `--dsw-shadow-lv1..3`。
+- `craftHostSkinCss(scheme, kits)`（`src/skin-core.js` §4.5）：
+  - `html:root { --dsw-radius-*（主题阶梯 × radiusScale）、字体族 }`（0,1,1 > `:root` 0,1,0）；
+  - `html body:not([data-ds-dark-theme]) { … }` 与 `html body[data-ds-dark-theme] { … }` 各约 100 个 `--dsw-alias-*` / `--dsw-specific-*` / `--dsw-menu-surface-fill` 声明 + 字体族 + `body` 背景纹样（0,1,2 > 宿主 0,0,1 与 body[attr] 0,1,1），不用 `!important`；
+  - `html body:not([data-ds-dark-theme]), html body:not([data-ds-dark-theme]) *`（深色同理）覆盖 `--dsw-elevation-stroke-color/stroke/panel/prominent/soft` 与 `--dsw-shadow-lv1..3`（0,1,2 > `body *` 0,0,1）。
+- 深浅色：宿主自带 Appearance（Light/Dark/System → `body[data-ds-dark-theme]`），我们的浅/深块同时存在、自动切换，不读也不改 `scheme.theme`（`scheme.theme` 只决定 full 自定义色写到哪个色块）。
+- 玻璃拟态 `rgba` 表面 → `CRAFT_HOST_SOLID.glass` 不透明同色系；复古 / 像素：1.5–2px 描边 + 硬投影；极简：1px 细线 + 轻阴影；现代 / 玻璃 / 终端：描边 + 主题阴影。
+- 方案库 `workshop.json` 顶层 `hostSkin: { enabled: false }`（`craftNormalizeWorkshop` 严格布尔归一化）；`lib/workshop.js` `hostSkinCss()`（关 → 空串）/ `hostSkinState()`；HTTP `GET /dsh-lifiui/host-skin.css`、`/skin.json` 增 `hostSkin`；客户端 `installRuntimeSkin` 写 `<style data-dsh-lifiui-host-skin>`、`<html data-lifi-host-skin>`、`LifiUI.isHostSkinOn()/getHostCss()`；工坊方案条 `.lifi-host-toggle`（`data-host-skin`）改动即 POST `/workshop` 持久化并触发 `LifiUI.notify()`。
+
+### 15.2 验证记录（2026-12-29 · 真实 DSH 0.3.0-rc.4 沙箱 `/tmp/dsh-test-home` + Playwright Chromium 1440×900）
+
+- `scripts/validate.mjs`：195/195；`test/unit.test.mjs`：26/26（+4 宿主换肤）；`test/e2e_studio.py dist/dsh-lifiui-0.6.0-studio.html`：PASS。
+- `test/e2e_host_skin.py`：**12/12 PASS**，0 console error / pageerror：基线浅 `rgb(255,255,255)` / 深 `rgb(21,21,23)`；modern@Light `rgb(244,246,251)`/12px；minimal@Light `rgb(255,255,255)`/6px；retro@Light `rgb(243,234,212)`/3px/Georgia；glass@Light `rgb(232,240,255)`/16px；terminal@Dark `rgb(6,10,8)`/2px/mono；pixel@Dark `rgb(13,11,30)`/0px/Zpix；pixel@Light `rgb(231,239,216)`/0px；重载后仍生效；取消勾选还原为 `rgb(255,255,255)` 且 `data-lifi-host-skin` 移除。
+- 截图：`dsh-lifiui-0.6.0-screenshots/`（12 张）。
+
+### 15.3 已知边界
+
+- 仅层 ①「宿主 token 覆盖」（约 70–80% 观感）；层 ②「组件 DOM 精修」（按钮像素描边等）与层 ③「布局 / 文案 / 交互」不做；硬编码颜色的宿主图标 / 插画不变。
+- 宿主 General 的 Font size 设置不动；自定义字体族在开启期间被主题字体族替代。
+- 像素字体依赖系统已装 Zpix / Fusion Pixel / Silkscreen，缺失时回退等宽。
+- npm 计划周末发布；GitHub tag / Release 已发布。
