@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { CONTROLS, CONTROL_GROUPS } from '../lib/controls.js'
 import { GALLERY } from '../lib/gallery.js'
+import { KITS, STYLE_IDS } from '../lib/kits.js'
+import { CRAFT_THEME_CTRL_CSS, CRAFT_THEME_PREVIEW_CSS, CRAFT_CTL_EXTRAS, CRAFT_CTL_IDS, craftThemeControlsCss } from '../lib/skin.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const errors = []
@@ -84,6 +86,43 @@ for (const f of ['lib/controls.js', 'lib/gallery.js', 'lib/workshop.js', 'lib/sk
   const base = read('src/skin-core.js')
   const missingCtl = CONTROLS.filter((c) => !base.includes('.lifi-ctl-' + c.id)).map((c) => c.id)
   check(missingCtl.length === 0, 'every control has a .lifi-ctl-* rule in skin-core', 'controls without base CSS: ' + missingCtl.slice(0, 8).join(', '))
+
+  /* v0.5.0：6 套主题 × 80 控件适配层 + 专属选项注册表 */
+  check(STYLE_IDS.length === 6 && STYLE_IDS.includes('pixel'), 'six themes registered (incl. pixel)', 'theme list should be 6 with pixel: ' + STYLE_IDS.join(','))
+  check(KITS.length === STYLE_IDS.length && new Set(STYLE_IDS).size === STYLE_IDS.length, 'kit ids unique and complete', 'kits / STYLE_IDS mismatch')
+  check(CRAFT_CTL_IDS.length === CONTROLS.length && CONTROLS.every((c) => CRAFT_CTL_IDS.includes(c.id)), 'adapter control id list matches lib/controls.js', 'CRAFT_CTL_IDS differs from lib/controls.js ids')
+  for (const sid of STYLE_IDS) {
+    const css = CRAFT_THEME_CTRL_CSS[sid] || ''
+    const missing = CONTROLS.filter((c) => !new RegExp('\\.lifi-ctl-' + c.id + '(?![a-z0-9-])').test(css)).map((c) => c.id)
+    check(css.length > 2000 && missing.length === 0, `theme adapter ${sid} covers all ${CONTROLS.length} controls`, `theme adapter ${sid} missing: ${missing.slice(0, 6).join(', ')}`)
+    check((CRAFT_THEME_PREVIEW_CSS[sid] || '').includes('.lifi-s-btn'), `theme preview adapter ${sid} present`, `theme preview adapter missing: ${sid}`)
+    const scoped = craftThemeControlsCss(sid, '#probe')
+    check(scoped.includes('#probe .lifi-ctl-button') && scoped.includes('#probe .lifi-ctl-heatmap'), `craftThemeControlsCss(${sid}) scopes rules`, `craftThemeControlsCss(${sid}) scoping broken`)
+  }
+  {
+    const ctlIds = new Set(CONTROLS.map((c) => c.id))
+    const badKeys = Object.keys(CRAFT_CTL_EXTRAS).filter((k) => !ctlIds.has(k))
+    check(badKeys.length === 0, `control extras registry keys valid (${Object.keys(CRAFT_CTL_EXTRAS).length} controls)`, 'extras registry has unknown control ids: ' + badKeys.join(', '))
+    const badDefs = []
+    let fieldCount = 0
+    for (const [cid, defs] of Object.entries(CRAFT_CTL_EXTRAS)) {
+      if (!Array.isArray(defs) || !defs.length) badDefs.push(cid + ':empty')
+      const seenKeys = new Set()
+      for (const d of defs || []) {
+        fieldCount++
+        if (!d.key || !d.label || !['select', 'range', 'color', 'image', 'bool'].includes(d.type)) badDefs.push(cid + '.' + d.key + ':shape')
+        if (seenKeys.has(d.key)) badDefs.push(cid + '.' + d.key + ':dup')
+        seenKeys.add(d.key)
+        if (d.type === 'select' && (!Array.isArray(d.options) || d.options.length < 2 || !d.options.some((o) => o.value === d.def))) badDefs.push(cid + '.' + d.key + ':options')
+        if (d.type === 'range' && !(typeof d.min === 'number' && typeof d.max === 'number' && d.max > d.min && typeof d.step === 'number' && d.def >= d.min && d.def <= d.max)) badDefs.push(cid + '.' + d.key + ':range')
+        if (d.type === 'bool' && typeof d.def !== 'boolean') badDefs.push(cid + '.' + d.key + ':bool')
+        if (d.when && (!seenKeys.has(d.when.key) || !(d.when.key) || d.when.key === d.key)) badDefs.push(cid + '.' + d.key + ':when')
+      }
+    }
+    check(badDefs.length === 0, `control extras registry well-formed (${Object.keys(CRAFT_CTL_EXTRAS).length} controls / ${fieldCount} options)`, 'bad extras defs: ' + badDefs.slice(0, 6).join(', '))
+    const hm = (CRAFT_CTL_EXTRAS.heatmap || []).map((d) => d.key)
+    check(['pattern', 'patternImage', 'cellShape', 'cellSize', 'cellGap'].every((k) => hm.includes(k)), 'heatmap offers image dot-matrix options', 'heatmap extras incomplete: ' + hm.join(','))
+  }
 }
 {
   const tools = read('lib/tools.js')
@@ -105,7 +144,7 @@ if (exists(singlePath)) {
   if (kb > 900) warns.push(`single html is ${kb} KB (> 900 KB)`)
 } else errors.push('missing ' + singlePath + ' — run node scripts/build.mjs')
 
-for (const id of ['modern', 'retro', 'minimal', 'glass', 'terminal']) {
+for (const id of STYLE_IDS) {
   const p = `templates/${id}/preview.html`
   check(exists(p), `preview exists: ${id}`, 'missing ' + p)
   if (exists(p)) {
@@ -140,8 +179,11 @@ for (const ref of REFS) {
   check(cat.includes(`# 控件目录（${CONTROLS.length} 个`), 'control-catalog.md is up to date with lib/controls.js', 'control-catalog.md out of date — run node scripts/build.mjs')
   const miss = CONTROLS.filter((c) => !cat.includes('`lifi-ctl-' + c.id + '`') && !cat.includes('`.lifi-ctl-' + c.id + '`'))
   check(miss.length === 0, 'control-catalog.md lists every control', 'control-catalog.md missing controls: ' + miss.slice(0, 6).map((c) => c.id).join(', '))
+  for (const marker of ['borderColor', '`shadow`', '专属选项', 'patternImage', 'craftThemeControlsCss']) {
+    check(cat.includes(marker), `control-catalog.md documents ${marker}`, `control-catalog.md missing ${marker}`)
+  }
   const guide = read('skill/dsh-lifiui/references/style-interface.md')
-  for (const marker of ['data-lifi-skin', 'lifi-ctl-', 'LifiUI', 'workshop-updated', '/skin.css', '/skin.json']) {
+  for (const marker of ['data-lifi-skin', 'lifi-ctl-', 'LifiUI', 'workshop-updated', '/skin.css', '/skin.json', 'borderColor', 'patternImage', 'pixel']) {
     check(guide.includes(marker), `style-interface.md documents ${marker}`, `style-interface.md missing ${marker}`)
   }
 }
