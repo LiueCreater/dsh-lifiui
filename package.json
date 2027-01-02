@@ -1,6 +1,6 @@
 {
   "name": "dsh-lifiui",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "LiFi UI（dsh-lifiui）— 面向用 AI 开发 DeepSeek Harness 插件的开发者：6 套主题（现代/复古/极简/玻璃/终端/像素）+ 80 个控件级自定义（每个控件适配全部主题，完全自定义含控件专属选项）（插件默认 / 简单自定义 / 完全自定义 / 创意工坊），开放样式接口让其它插件自动同步用户方案；含 Agent Skill、宿主工具与脚手架导出。",
   "type": "module",
   "main": "./index.js",

@@ -4,7 +4,7 @@
 > 一个包，三种形态：**客户端设置页「插件工坊」**（选主题、调控件、管方案、导脚手架）、**宿主工具**（让 DSH 里的模型按你的方案写插件）、**Agent Skill**（`dsh-lifiui`，指导模型走完整流程）。
 > 面向用户：**用 AI 开发 DSH 插件的开发者**——你在工坊里定好主题、圆角、配色、控件细节，之后让 DSH 做插件（或把已有插件的 UI 改成声明样式接口），AI 就会按你的预设走，而且你之后再改方案会自动同步。
 
-当前版本：**v0.6.0（新增：DSH 宿主换肤 · 实验开关，默认关闭）**，上一版 v0.5.0 · 基线 DSH `0.3.0-rc.4`（Cordis 4.x）· Node ≥ 18 · 零运行时依赖。
+当前版本：**v0.6.1（修复：DSH 桌面端 / 本地代理下「宿主换肤保存失败」）**，上一版 v0.6.0（新增：DSH 宿主换肤 · 实验开关，默认关闭） · 基线 DSH `0.3.0-rc.4`（Cordis 4.x）· Node ≥ 18 · 零运行时依赖。
 npm：`dsh-lifiui` · GitHub：`LiueCreater/dsh-lifiui` · 包名 v0.3.0 时为 `dsh-plugin-craft`，v0.4.0 起统一为 `dsh-lifiui`（品牌 LiFi UI）。
 
 ## 截图
@@ -122,7 +122,7 @@ dsh-<name>/
 
 ### 3.5 HTTP 路由（调试 / 扩展用）
 
-前缀 `/dsh-lifiui`。全部经过「方法白名单 → 同源校验 → 登录围栏（`connection.requestRejection`）」；写操作要求 `application/json` + 同源信号（`Origin` 或 `sec-fetch-site: same-origin`）。
+前缀 `/dsh-lifiui`。全部经过「方法白名单 → 同源校验 → 登录围栏（`connection.requestRejection`）」；写操作要求 `application/json`；带了来源头（`Origin` / `sec-fetch-site`）时严格要求同源（`Origin` 的 host 等于 `Host`，或 `sec-fetch-site: same-origin`）。v0.6.1 起，两个来源头都缺失时按 DSH 桌面端 / 本地代理转发链路放行（浏览器跨站请求必带其一，且仍受 Host 校验、JSON 类型限制与登录门禁保护）。
 
 | 路径 | 方法 | 作用 |
 | --- | --- | --- |
@@ -166,7 +166,7 @@ dsh-<name>/
 - 匹配不到的宿主组件（硬编码颜色的图标、插画等）保持原样，不崩、不报错。
 - 只读接口：`GET /dsh-lifiui/host-skin.css`（关闭时返回 `/* dsh-lifiui host skin: off */`）；`GET /dsh-lifiui/skin.json` 增加 `hostSkin.enabled`。
 - JS API：`window.LifiUI.isHostSkinOn()`、`window.LifiUI.getHostCss()`；开启时 `<html data-lifi-host-skin="v0.6.0">`、样式在 `<style data-dsh-lifiui-host-skin>`。
-- 验证：`node --test test/unit.test.mjs`（26/26）、`python3 test/e2e_studio.py dist/dsh-lifiui-0.6.0-studio.html <out>`、`python3 test/e2e_host_skin.py "<dsh web 带 token 地址>" <out>`（真实 DSH 宿主，六主题 + 重载持久化 + 一键还原 + 0 报错）。
+- 验证：`node --test test/unit.test.mjs`（26/26）、`python3 test/e2e_studio.py dist/dsh-lifiui-0.6.1-studio.html <out>`、`python3 test/e2e_host_skin.py "<dsh web 带 token 地址>" <out>`（真实 DSH 宿主，六主题 + 重载持久化 + 一键还原 + 0 报错）。
 
 **边界与限制**
 
@@ -256,6 +256,7 @@ v0.3.0 实测见 `DESIGN.md` §12；v0.4.0（改名 + 发布准备）见 §13；
 - SVG 的 data URL 不被接受（只收 png / jpeg / webp），避免脚本注入面。
 - 控件覆盖在「插件默认」模式下不输出（设计行为）；简单自定义只输出圆角 / 边框厚度 / 字体等比，字号与颜色等 full 字段会被忽略。
 - 运行时皮肤只作用于带 `data-lifi-skin` 的元素；没有声明样式接口的插件完全不受影响。
+- v0.6.1 修复：DSH 桌面端 / 本地代理转发写请求时会剥离 `Origin` 与 `sec-fetch-site`，导致保存方案 / 宿主换肤开关报「写操作需要同源来源」；现在来源头缺失时放行（有则照旧严格校验）。
 - 宿主换肤（v0.6.0 · 实验，默认关闭）只覆盖 `--dsw-*` 主题 token（深浅跟随宿主 Appearance），不写宿主组件 DOM 选择器：硬编码颜色的图标/插画、布局、文案、交互不变；宿主 Font size 设置不受影响，但自定义字体族会被主题字体族替代。
 - 方案库按 `DSH_HOME` 隔离，不做跨设备同步；跨环境用 `.lifiskin.json` 导出导入。
 - 图表类控件为无框控件：开放颜色 / 圆角 / 字体 / 透明度等通用外观项，不提供底色与背景图。

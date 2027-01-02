@@ -661,9 +661,16 @@ test('preset: http GET/POST/DELETE /preset with write guards', async () => {
   r = await callAsync(route, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ styleId: 'minimal' }) })
   assert.equal(r.status, 200)
   assert.equal(JSON.parse(r.body).preset.styleId, 'minimal')
-  // POST without any same-origin signal is refused even with correct token-less headers
-  r = await callAsync(route, { method: 'POST', headers: { host: '127.0.0.1:38123', 'content-type': 'application/json', 'sec-fetch-site': '' }, body: '{}' })
-  assert.equal(r.status, 403, 'POST without Origin or sec-fetch-site: same-origin refused')
+  // v0.6.1：DSH 桌面端 / 本地代理转发会剥离 Origin 与 sec-fetch-site（且 Host 仍为同源），
+  // 此时只要 content-type 是 application/json 即放行（浏览器跨站请求不可能同时缺这两个头）
+  r = await callAsync(route, { method: 'POST', headers: { host: '127.0.0.1:38123', 'content-type': 'application/json', 'sec-fetch-site': '' }, body: JSON.stringify({ styleId: 'retro' }) })
+  assert.equal(r.status, 200, 'POST without Origin/sec-fetch-site (desktop/proxy) accepted when JSON + same host')
+  assert.equal(JSON.parse(r.body).preset.styleId, 'retro')
+  // 但只要带了任一来历头，就继续严格拒绝跨源 / 非 same-origin
+  r = await callAsync(route, { method: 'POST', headers: { host: '127.0.0.1:38123', 'content-type': 'application/json', 'sec-fetch-site': 'same-site' }, body: '{}' })
+  assert.equal(r.status, 403, 'sec-fetch-site: same-site refused for writes')
+  r = await callAsync(route, { method: 'POST', headers: { host: '127.0.0.1:38123', 'content-type': 'application/json', origin: 'https://evil.example' }, body: '{}' })
+  assert.equal(r.status, 403, 'foreign Origin refused even without sec-fetch-site')
 
   // oversized body → 413
   r = await callAsync(route, { method: 'POST', headers: JSON_H, body: '{"pad":"' + 'x'.repeat(9000) + '"}' })

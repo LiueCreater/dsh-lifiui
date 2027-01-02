@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.1] — 2027-01-02（修复：桌面端 / 代理下宿主换肤保存失败）
+
+### 修复
+
+- **`lib/http.js` `hasWriteOriginSignal()` 兼容 DSH 桌面端 / 本地代理**：此前所有 `POST/DELETE`（`/workshop`、`/preset`、`/workshop/import`）必须同时满足 `sec-fetch-site: same-origin` 或 `Origin.host === Host`，否则返回 403「写操作需要同源来源（Origin 或 sec-fetch-site: same-origin）」，工坊前端把它包装成「宿主换肤保存失败：…」。DSH 桌面端 / 本地代理转发请求时会剥离浏览器来源头，导致勾选「DSH 宿主换肤」或保存方案失败。
+  - 新规则：带了 `sec-fetch-site` → 必须是 `same-origin`；没带 `sec-fetch-site` 但带 `Origin` → `Origin.host` 必须等于 `Host`；**两者都缺失**（只会来自非浏览器转发链路）→ 放行，但保留 `Host` 存在性、`application/json` 类型、请求体上限与 DSH 登录围栏（`connection.requestRejection`）。
+  - 浏览器跨站请求必带 `Origin` 或 `Sec-Fetch-Site`，因此不放宽 CSRF 防护。
+- **单测**（`test/unit.test.mjs`）：更新门禁用例——无来源头的 JSON POST 放行；`sec-fetch-site: same-site` 与外部 `Origin` 继续 403（26/26 PASS）。
+- **文档**：README §3.5 路由说明同步新规则；版本号 0.6.0 → 0.6.1；重建 `dist/dsh-lifiui-0.6.1-{studio.html,zip,skill.zip}` 与 `client.js`。
+
 ## [0.6.0] — 2026-12-29（新增：DSH 宿主换肤实验）
 
 **主题：方案主题首次覆盖 DSH 宿主界面本身（`--dsw-*` token 层），工坊方案条新增「DSH 宿主换肤（实验）」开关，默认关，取消勾选即一键还原。**
