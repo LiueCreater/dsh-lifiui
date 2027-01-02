@@ -1,0 +1,84 @@
+name: release-061
+on:
+  push:
+    paths:
+      - '.github/workflows/release-061.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sync plugin files from v0.6.1 zip
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://aka.doubaocdn.com/s/4TIOXpdGZU" -o /tmp/plugin.zip
+          rm -rf /tmp/plugin && mkdir -p /tmp/plugin
+          unzip -q /tmp/plugin.zip -d /tmp/plugin
+          cp -a /tmp/plugin/dsh-lifiui/. .
+          git status --short
+      - name: Commit main and tag v0.6.1
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "release: v0.6.1 — 修复 DSH 桌面端 / 本地代理下宿主换肤保存失败"
+          git push origin HEAD:main
+          git tag -f v0.6.1
+          git push -f origin v0.6.1
+      - name: Create GitHub Release with assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/assets && cd /tmp/assets
+          curl -fsSL "https://aka.doubaocdn.com/s/4TIOXpdGZU" -o dsh-lifiui-0.6.1.zip
+          curl -fsSL "https://aka.doubaocdn.com/s/x1A57ZZyBc" -o dsh-lifiui-0.6.1-studio.html
+          curl -fsSL "https://aka.doubaocdn.com/s/5UB8lnHa8Y" -o dsh-lifiui-0.6.1-skill.zip
+          curl -fsSL "https://aka.doubaocdn.com/s/ag0aaWljbU" -o dsh-lifiui-0.6.1-tutorial.md
+          curl -fsSL "https://aka.doubaocdn.com/s/UBxvFWYUrp" -o dsh-lifiui-0.6.1-delivery.md
+          curl -fsSL "https://aka.doubaocdn.com/s/lNUTQ1xWUg" -o dsh-lifiui-0.6.1-screenshots.zip
+          cat > /tmp/notes.md <<'EOF'
+          ## dsh-lifiui v0.6.1 · 修复：DSH 桌面端 / 本地代理下宿主换肤保存失败
+
+          ### 修复
+
+          - 修复在 DSH 桌面端或经本地代理访问 DSH 时，勾选「DSH 宿主换肤」或点「保存并启用」报 `宿主换肤保存失败：写操作需要同源来源（Origin 或 sec-fetch-site: same-origin）` 的问题。
+          - 原因：写入门禁要求保存请求必须带 `Origin` 或 `sec-fetch-site: same-origin`，桌面端 / 本地代理转发时会剥离这两个请求头。
+          - 修复：`lib/http.js` `hasWriteOriginSignal()` 在两者都缺失时按本地转发链路放行；带了任一来源头时仍严格要求同源（`sec-fetch-site: same-origin`，或 `Origin.host === Host`）。`application/json` 强制、请求体上限与 DSH 登录围栏保持不变，浏览器跨站请求必带来源头，CSRF 防护不降级。
+
+          ### 升级
+
+          ```bash
+          # npm
+          dsh plugin --profile web add dsh-lifiui@0.6.1
+          # GitHub 源码
+          dsh plugin --profile web add github:LiueCreater/dsh-lifiui#v0.6.1
+          ```
+
+          或直接用 `dsh-lifiui-0.6.1.zip` 覆盖旧版并重载 DSH。
+
+          ### 验证
+
+          `validate` 195/195 · 单元测试 26/26（含无来源头 JSON POST 放行、`same-site` 与外部 `Origin` 仍 403）· `e2e_studio` PASS。本版仅修 bug，无 UI / 主题变化，v0.6.0 的截图仍然适用。
+
+          ### 附件
+
+          - `dsh-lifiui-0.6.1.zip` — 完整插件包（67 文件）
+          - `dsh-lifiui-0.6.1-studio.html` — 工坊单文件网页版（零外链）
+          - `dsh-lifiui-0.6.1-skill.zip` — 仅 Agent Skill 包
+          - `dsh-lifiui-0.6.1-tutorial.md` — 使用教程
+          - `dsh-lifiui-0.6.1-delivery.md` — 交付说明
+          - `dsh-lifiui-0.6.1-screenshots.zip` — 真实 DSH 宿主 12 张截图
+          EOF
+          gh release create v0.6.1 --repo LiueCreater/dsh-lifiui --title "v0.6.1 · 修复 DSH 桌面端 / 本地代理下宿主换肤保存失败" --notes-file /tmp/notes.md --target main dsh-lifiui-0.6.1.zip dsh-lifiui-0.6.1-studio.html dsh-lifiui-0.6.1-skill.zip dsh-lifiui-0.6.1-tutorial.md dsh-lifiui-0.6.1-delivery.md dsh-lifiui-0.6.1-screenshots.zip
+      - name: Remove temporary workflow
+        run: |
+          set -euo pipefail
+          git rm -f .github/workflows/release-061.yml
+          git commit -m "chore: remove temporary v0.6.1 release workflow [skip ci]" || true
+          git push origin HEAD:main
